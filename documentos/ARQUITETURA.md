@@ -402,3 +402,28 @@ SQLite conserva regras, eventos, sessões e reservas. Revogar bloqueia admissõe
 **Limites:** Não há daemon: poll é chamado pelo hospedeiro. Fonte é rótulo local, não autenticação. Revogação não interrompe chunk admitido. Relógio local pode variar; comparação não é benchmark.
 
 [Word D11 com diagramas](ARQUITETURA-D11.docx) · [Componentes DOT](diagramas/D11-componentes.dot) · [Fluxograma DOT](diagramas/D11-fluxo.dot) · [Perfil](../contratos/PERFIL-D11.md)
+
+## D12 — Serviço local contínuo com parada e retomada
+
+O ÍMPETO agora possui um serviço local opt-in que consulta a regra D11 automaticamente em uma thread dedicada. Os limites da carteira e da ativação continuam válidos, com journal próprio para o ciclo de vida.
+
+A configuração é imutável. O serviço registra proprietário, reserva o poll e chama o broker D11. Encerra ao atingir limites ou estado terminal. Parada persistente é cooperativa; retomada autorizada mantém os polls consumidos.
+
+SQLite separado mantém proprietário, estado, cotas e stop. Recuperação exige confirmação de que o processo anterior parou. Se houver reserva D8 pendente, a retomada bloqueia até reconciliação separada. O serviço não reinicia automaticamente.
+
+**Limites:** Thread do hospedeiro, não serviço instalado do sistema operacional. Fábrica e journals locais confiáveis; prazo de parada depende do chunk/intervalo. Sem boot automático, rede ou autorização ampliada.
+
+[Word D12 com diagramas](ARQUITETURA-D12.docx) · [Componentes DOT](diagramas/D12-componentes.dot) · [Fluxograma DOT](diagramas/D12-fluxo.dot) · [Perfil](../contratos/PERFIL-D12.md)
+
+```mermaid
+flowchart TD
+ A[Autorização e configuração] --> B[Proprietário durável]
+ B --> C{Stop ou limite?}
+ C -->|sim| D[Fechar e liberar]
+ C -->|não| E{Reserva D8 pendente?}
+ E -->|sim| F[Reconciliação separada]
+ E -->|não| G[Reservar poll]
+ G --> H[Broker D11]
+ H --> I[Intervalo]
+ I --> C
+```

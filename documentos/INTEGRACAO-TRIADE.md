@@ -148,3 +148,11 @@ A sessão ÍMPETO consome ticks duráveis, revalida recibos de seu journal para 
 A regra fixa carteira, origem e cotas. Sinal duplicado não cria sessão; relógio libera uma vez. Claim persistente antecede a ativação D10; cada poll processa um chunk e a retomada mantém os limites D8.
 
 Gerente/BIM autoriza missão e regra; ÍMPETO mantém sessão, EXEGESE interpreta ou resolve referência, Executor executa capacidades concedidas. A escrita D11 é laboratório isolado e não constitui rota RPC; CAIN não eleva autorização. [Perfil comum](../contratos/PERFIL-D11.md).
+
+## D12 — fronteiras
+
+O ÍMPETO agora possui um serviço local opt-in que consulta a regra D11 automaticamente em uma thread dedicada. Os limites da carteira e da ativação continuam válidos, com journal próprio para o ciclo de vida.
+
+A configuração é imutável. O serviço registra proprietário, reserva o poll e chama o broker D11. Encerra ao atingir limites ou estado terminal. Parada persistente é cooperativa; retomada autorizada mantém os polls consumidos.
+
+Gerente/BIM autoriza missão e regra; ÍMPETO mantém sessão, EXEGESE interpreta ou resolve referência, Executor executa capacidades concedidas. A escrita/reconciliação D12 é laboratório isolado e não constitui rota RPC; CAIN não eleva autorização. [Perfil comum](../contratos/PERFIL-D12.md).

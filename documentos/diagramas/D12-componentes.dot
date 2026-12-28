@@ -1,0 +1,5 @@
+digraph D12 { graph [bgcolor="white", rankdir=TB, pad=0.14,nodesep=0.27,ranksep=0.32,dpi=170]; node [shape=box,style="rounded,filled",fillcolor="#EAF2F6",color="#647F8D",fontname="DejaVu Sans",fontsize=13]; edge [color="#647F8D",fontname="DejaVu Sans",fontsize=10]; a[label="Host / operador"]; b[label="Configuração autorizada
+regra e cota de polls",fillcolor="#DDF2E5"]; c[label="LocalEventService
+thread local"]; d[label="SQLite de ciclo de vida
+proprietário • polls • stop",shape=cylinder]; e[label="Broker D11"]; f[label="Ativação D10 / carteira D8"]; g[label="EXEGESE + Executor
+workers locais"]; a->b; b->c; c->d[dir=both]; c->e; e->f; f->g; a->d[label="parada",style=dashed]; {rank=same;c;d};}

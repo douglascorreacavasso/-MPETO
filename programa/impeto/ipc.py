@@ -95,6 +95,35 @@ class LocalWorker:
             raise ValueError("referência divergente da evidência")
         return data
 
+    def revalidate_reference(self,previous_mission,previous_task,mission,task,impeto,query,*,selected=None):
+        """D12: consulta dois journals locais; nova missão já concluída e mesmo escopo."""
+        from .core import NAME
+        if (self.service!="exegese" or digest(mission)!=digest(self.mission) or
+            previous_mission["scope"]!=mission["scope"] or previous_mission["mission_id"]==mission["mission_id"]):
+            raise PermissionError("nova missão independente no mesmo escopo exigida")
+        if (type(query) is not dict or set(query)!={"mode","value"} or query["mode"] not in ("exact","prefix")
+            or not isinstance(query["value"],str) or not NAME.fullmatch(query["value"])):
+            raise ValueError("consulta inválida")
+        old=impeto.reference_evidence(previous_mission,previous_task)
+        new=impeto.reference_evidence(mission,task)
+        def choices(proof,q):
+            v=q["value"].casefold()
+            return [x for x in proof["evidence"]["entries"] if NAME.fullmatch(x) and
+                    (x.casefold()==v if q["mode"]=="exact" else x.casefold().startswith(v))]
+        before=choices(old,query)
+        if selected is not None and (not isinstance(selected,str) or selected not in before):
+            raise PermissionError("seleção não pertence à evidência anterior")
+        choice=selected if selected is not None else before[0] if len(before)==1 else None
+        after=choices(new,query if choice is None else {"mode":"exact","value":choice})
+        status=(("clarification_required" if before else "previous_missing") if choice is None else
+                "confirmed" if after==[choice] else "ambiguous" if len(after)>1 else "changed" if after else "missing")
+        expected={"status":status,"selected":choice,"previous_candidates":before,"current_candidates":after,
+                  "previous_evidence_sha256":digest(old["evidence"]),"current_evidence_sha256":digest(new["evidence"]),"authority":False}
+        data=self.call("translate",{"mode":"revalidate_reference","previous_mission":previous_mission,
+            "previous_proof":old,"current_proof":new,"query":query,"selected":selected})
+        if data!=expected or data.get("authority") is not False:raise ValueError("revalidação divergente")
+        return expected
+
     def seed_choices(self,mission):
         if self.service!="exegese" or digest(mission)!=digest(self.mission):raise PermissionError("missão divergente")
         expected=[i for i,c in enumerate(mission["criteria"],1) if c["predicate_id"]=="files.list.contains_any"]

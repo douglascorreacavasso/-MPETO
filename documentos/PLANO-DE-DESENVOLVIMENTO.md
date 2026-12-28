@@ -100,3 +100,15 @@ D11: supervisão local acionada por eventos com política explícita, validaçã
 Serviço local opt-in, ciclo de vida e parada, recorrência limitada e medição longitudinal. Integrar BIM/CAIN reais apenas com autorização e ambiente apropriado.
 
 **Não homologado:** Não há daemon: poll é chamado pelo hospedeiro. Fonte é rótulo local, não autenticação. Revogação não interrompe chunk admitido. Relógio local pode variar; comparação não é benchmark.
+
+## D12 concluída no candidato
+
+120 testes integrados, sete novos. Workers reais concluíram três tarefas em três polls. Parada após um poll e retomada terminaram com três recibos no total. Interrupção preservou reserva e cota. Bancada com relógio: um poll, um passo, carteira concluída.
+
+269 testes unitários e de integração aprovados (70 EXEGESE, 79 Executor, 120 ÍMPETO); 23 novos e 246 regressões. Três verificações D0 adicionais de formato. Laboratório Linux/POSIX, sem CI remota.
+
+### D13 proposta
+
+Host local com configuração, painel de estado, controle de parada e teste de interrupção de processo; integração autorizada BIM/CAIN real.
+
+**Não homologado:** Thread do hospedeiro, não serviço instalado do sistema operacional. Fábrica e journals locais confiáveis; prazo de parada depende do chunk/intervalo. Sem boot automático, rede ou autorização ampliada.

@@ -1,15 +1,18 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d11.candidate.1 · 28/12/2026  
+**Versão candidata:** 0.1.0-d12.candidate.1 · 28/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
-**Estado:** quinto piloto funcional em Linux, aprendizado especializado e processos separados; não homologado.
+**Estado:** candidato D12 funcional em laboratório Linux, com aprendizado especializado e processos separados; não homologado.
 
 ÍMPETO mantém uma missão autorizada ativa, identifica lacunas e tarefas necessárias, escolhe o próximo passo viável e acompanha a conclusão com evidência, utilizando outros programas em vez de refazer suas especialidades. Não é o Gerente, o EXEGESE, o Executor ou o CAIN.
 
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
-- [Arquitetura e diagramas em Word D11](documentos/ARQUITETURA-D11.docx)
+- [Arquitetura e diagramas em Word D12](documentos/ARQUITETURA-D12.docx)
+- [Perfil D12](contratos/PERFIL-D12.md)
+- [Evidências D12](documentos/VERIFICACAO-D12.md)
+- [Arquitetura D11 (histórico)](documentos/ARQUITETURA-D11.docx)
 - [Perfil D11](contratos/PERFIL-D11.md)
 - [Evidências D11](documentos/VERIFICACAO-D11.md)
 - [Arquitetura D10 (histórico)](documentos/ARQUITETURA-D10.docx)
@@ -102,3 +105,11 @@ Ativação persistente com cota de ticks, retomada explícita e aprendizado desc
 113 testes integrados, nove novos. Deduplicação, relógio futuro, cota, origem, retomada, revogação e cancelamento verificados. Ensaio pareado: três ticks e três recibos tanto por evento como manual; uma regra e um sinal para três polls, versus três chamadas autorizadas. 246 testes unitários e de integração aprovados (64 EXEGESE, 69 Executor, 113 ÍMPETO); 24 novos e 222 regressões. Três verificações D0 adicionais de formato (3 schemas, 3 fixtures, 7 negativos, 3 hashes e correlação de IDs por repositório). Laboratório Linux/POSIX; sem CI remota.
 
 **Limites:** Não há daemon: poll é chamado pelo hospedeiro. Fonte é rótulo local, não autenticação. Revogação não interrompe chunk admitido. Relógio local pode variar; comparação não é benchmark.
+
+## D12 — Serviço local contínuo com parada e retomada
+
+O ÍMPETO agora possui um serviço local opt-in que consulta a regra D11 automaticamente em uma thread dedicada. Os limites da carteira e da ativação continuam válidos, com journal próprio para o ciclo de vida.
+
+120 testes integrados, sete novos. Workers reais concluíram três tarefas em três polls. Parada após um poll e retomada terminaram com três recibos no total. Interrupção preservou reserva e cota. Bancada com relógio: um poll, um passo, carteira concluída. 269 testes unitários e de integração aprovados (70 EXEGESE, 79 Executor, 120 ÍMPETO); 23 novos e 246 regressões. Três verificações D0 adicionais de formato. Laboratório Linux/POSIX, sem CI remota.
+
+**Limites:** Thread do hospedeiro, não serviço instalado do sistema operacional. Fábrica e journals locais confiáveis; prazo de parada depende do chunk/intervalo. Sem boot automático, rede ou autorização ampliada.

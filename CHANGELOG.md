@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d12.candidate.1 — 28/12/2026
+
+- O ÍMPETO agora possui um serviço local opt-in que consulta a regra D11 automaticamente em uma thread dedicada. Os limites da carteira e da ativação continuam válidos, com journal próprio para o ciclo de vida.
+- 23 novos testes + 246 regressões: 269/269.
+- Word D12, diagramas DOT, perfil e evidências; D11 preservado.
+
 ## 0.1.0-d11.candidate.1 — 28/12/2026
 
 - ÍMPETO passa a admitir eventos de uma regra pré-autorizada sem pedir nova aprovação a cada poll. A carteira, os limites e as decisões de execução continuam persistentes e auditáveis.
