@@ -21,11 +21,13 @@ class Portfolio:
           started INTEGER NOT NULL DEFAULT 0, ticks INTEGER NOT NULL DEFAULT 0)""")
         self.db.execute("""CREATE TABLE IF NOT EXISTS deferred (
           portfolio TEXT NOT NULL, mission TEXT NOT NULL, reason TEXT NOT NULL,PRIMARY KEY(portfolio,mission))""")
+        from .budget import install
+        install(self.db)
         self.db.commit()
 
     def close(self):self.db.close()
 
-    def register(self,portfolio_id,missions,*,approved=False):
+    def register(self,portfolio_id,missions,*,approved=False,policy=None):
         if approved is not True:raise PermissionError("ativação exige lista autorizada pelo operador")
         if not isinstance(portfolio_id,str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}",portfolio_id):
             raise ValueError("identificador inválido")
@@ -36,13 +38,20 @@ class Portfolio:
         keys=[key_for(m) for m in missions]
         if len(set(keys))!=len(keys):raise ValueError("missão duplicada")
         body=canonical(missions)
+        from .budget import policy_body
+        configured=policy_body(policy,len(missions))
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             old=self.db.execute("SELECT body FROM portfolios WHERE id=?",(portfolio_id,)).fetchone()
             if old is not None and old[0]!=body:raise PermissionError("lista imutável")
+            previous=self.db.execute("SELECT body FROM budget_policy WHERE portfolio=?",(portfolio_id,)).fetchone()
+            if old is not None and configured is not None and (previous is None or previous[0]!=configured):
+                raise PermissionError("política global imutável")
             # Registro de missões não despacha; se uma falhar, não ativar carteira.
             for m in missions:self.impeto.register(m)
             self.db.execute("INSERT OR IGNORE INTO portfolios(id,body) VALUES(?,?)",(portfolio_id,body))
+            if old is None and configured is not None:
+                self.db.execute("INSERT INTO budget_policy VALUES(?,?)",(portfolio_id,configured))
         return portfolio_id
 
     def _read(self,portfolio_id):
@@ -58,7 +67,17 @@ class Portfolio:
         states=[r["report"]["status"] for r in reports]
         status=("completed" if all(s=="completed" for s in states) else
                 "closed_incomplete" if all(s in TERMINAL for s in states) else "paused")
-        return {"status":status,"ticks":ticks,"cursor":cursor,"missions":reports}
+        result={"status":status,"ticks":ticks,"cursor":cursor,"missions":reports}
+        from .budget import budget_report
+        budget=budget_report(self.db,portfolio_id,missions)
+        if budget is not None:
+            result["budget"]=budget
+            if budget["inflight"]:result["status"]="paused"
+        return result
+
+    def recover_budget(self,portfolio_id,reservation_id,*,confirmed_stopped=False):
+        from .budget import recover
+        return recover(self,portfolio_id,reservation_id,confirmed_stopped)
 
     def run(self,portfolio_id,services,*,approved=False,resume=False,quantum=1,max_ticks=256,replan_for=None):
         """services(missão)->(interpret, execute, lookup), configuração local por missão.
@@ -69,6 +88,9 @@ class Portfolio:
         if approved is not True:raise PermissionError("execução exige aprovação explícita")
         if type(quantum) is not int or not 1<=quantum<=8 or type(max_ticks) is not int or not 1<=max_ticks<=1024:
             raise ValueError("orçamento de escalonamento inválido")
+        from .budget import policy_of,run as run_budget
+        if policy_of(self.db,portfolio_id) is not None:
+            return run_budget(self,portfolio_id,services,resume=resume,quantum=quantum,max_ticks=max_ticks,replan_for=replan_for)
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             missions,_,started,_=self._read(portfolio_id)

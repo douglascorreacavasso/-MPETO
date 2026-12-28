@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d8.candidate.1 — 28/12/2026
+
+- Política global imutável com reservas anteriores ao despacho, distribuição ponderada por missão e recuperação explícita de reserva pendente; integração opcional do aprendizado/CAIN ao portfólio.
+- 20 novos testes + 161 regressões: 181/181.
+- Word D8, fontes DOT e perfil D8 versionados; D7 preservado.
+
 ## 0.1.0-d7.candidate.1 — 28/12/2026
 
 - Carteira durável de até 16 missões distintas, alternância round-robin, tratamento de serviço temporariamente indisponível, gate de DAG autorizado e reordenação comprovada da cauda de ondas.

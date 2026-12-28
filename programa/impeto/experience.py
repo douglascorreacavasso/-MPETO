@@ -120,3 +120,17 @@ class ExperienceBook:
         count=captured+self.capture(impeto,mission)
         report["experience"]={"feedback_added":count,"ranking_source":used[-1] if used else None}
         return report
+
+    def portfolio_replanner(self,impeto,provider=None):
+        """Fábrica replan_for: opção local, contexto isolado por missão, nunca autoriza.
+        Cada onda captura evidências verificadas; capture a missão final após a carteira.
+        """
+        def factory(mission):
+            if search_spec(mission) is None:return None
+            def propose_remaining(names):
+                self.capture(impeto,mission)
+                ranking,source=self.propose(mission,names,provider)
+                if source=="provider_rejected":raise ValueError("proposta de cauda recusada")
+                return ranking
+            return propose_remaining
+        return factory

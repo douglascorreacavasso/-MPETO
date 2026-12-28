@@ -122,3 +122,9 @@ O ÍMPETO mantém o pool/cursor, o EXEGESE interpreta ou retorna prévia explíc
 Carteira durável de até 16 missões distintas, alternância round-robin, tratamento de serviço temporariamente indisponível, gate de DAG autorizado e reordenação comprovada da cauda de ondas.
 
 Cada missão tem orçamento e configuração próprios. Prévia de DAG não executa; ÍMPETO exige aprovação e compara contra critérios. Replanejamento de onda preserva prefixo materializado; fornecedor CAIN é opcional e não concede autorização. O Executor verifica novamente a política. [Perfil D7](../contratos/PERFIL-D7.md).
+
+## D8 — integração
+
+Política global imutável com reservas anteriores ao despacho, distribuição ponderada por missão e recuperação explícita de reserva pendente; integração opcional do aprendizado/CAIN ao portfólio.
+
+Carteira com teto de passos reservado por missão, sem controle físico de CPU/RAM. Prévia automática de critérios não concede autoridade: gate e verificador permanecem. Executor retorna métricas agregadas sem texto bruto. CAIN opt-in por envelope, sem modelo real. [Perfil D8](../contratos/PERFIL-D8.md).

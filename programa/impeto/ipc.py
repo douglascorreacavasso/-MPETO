@@ -77,6 +77,25 @@ class LocalWorker:
                 raise ValueError("proposta não correlacionada")
         return data["commands"]
 
+    def preview_objective(self,mission,*,list_first=False):
+        """Prévia automaticamente derivada de critérios, sem aprovação/execução."""
+        if self.service!="exegese" or digest(mission)!=digest(self.mission):
+            raise PermissionError("serviço ou missão divergente")
+        if type(list_first) is not bool:raise ValueError("política inválida")
+        data=self.call("translate",{"mode":"objective","list_first":list_first})
+        cs=data.get("commands")
+        if set(data)!={"commands"} or type(cs) is not list or len(cs)!=len(mission["criteria"]):
+            raise ValueError("proposta divergente")
+        seeds=[f"task-{i:03d}" for i,criterion in enumerate(mission["criteria"],1) if criterion["predicate_id"]=="files.list.contains_any"]
+        if list_first and len(seeds)!=1:raise ValueError("listagem ambígua")
+        for i,c in enumerate(cs,1):
+            validate("command",c)
+            tid=f"task-{i:03d}"
+            deps=seeds if list_first and tid!=seeds[0] else []
+            if c["scope"]!=mission["scope"] or c["mission_id"]!=mission["mission_id"] or c["task_id"]!=tid or c["depends_on"]!=deps:
+                raise ValueError("proposta não correlacionada")
+        return cs
+
     def _entry(self,op,cmd):
         validate("command",cmd)
         data=self.call(op,{"command":cmd})

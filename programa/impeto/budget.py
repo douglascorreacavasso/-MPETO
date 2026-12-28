@@ -1,0 +1,100 @@
+"""D8: política de admissão durável. Reserva passos antes do trabalho; nunca reembolsa."""
+import json
+import sqlite3
+import time
+from fractions import Fraction
+from .protocolo import canonical
+from .core import LeaseBusy
+from .portfolio import key_for,TERMINAL
+
+def policy_body(policy,count):
+    if policy is None:return None
+    if (type(policy) is not dict or set(policy)!={"max_steps","weights"}
+        or type(policy["max_steps"]) is not int or not 1<=policy["max_steps"]<=8192
+        or type(policy["weights"]) is not list or len(policy["weights"])!=count
+        or any(type(w) is not int or not 1<=w<=8 for w in policy["weights"])):
+        raise ValueError("política global inválida")
+    return canonical(policy)
+
+def install(db):
+    db.executescript("""
+      CREATE TABLE IF NOT EXISTS budget_policy (portfolio TEXT PRIMARY KEY, body TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS reservations (id INTEGER PRIMARY KEY, portfolio TEXT NOT NULL,
+        mission TEXT NOT NULL, steps INTEGER NOT NULL CHECK(steps>0), state TEXT NOT NULL);
+      CREATE UNIQUE INDEX IF NOT EXISTS one_inflight_budget ON reservations(portfolio) WHERE state='reserved';
+    """)
+
+def policy_of(db,portfolio):
+    row=db.execute("SELECT body FROM budget_policy WHERE portfolio=?",(portfolio,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+def budget_report(db,portfolio,missions):
+    policy=policy_of(db,portfolio)
+    if policy is None:return None
+    used=dict(db.execute("SELECT mission,sum(steps) FROM reservations WHERE portfolio=? GROUP BY mission",(portfolio,)))
+    inflight=db.execute("SELECT id,mission,steps FROM reservations WHERE portfolio=? AND state='reserved'",(portfolio,)).fetchone()
+    total=sum(used.values());remaining=policy["max_steps"]-total
+    return {"max_steps":policy["max_steps"],"reserved_steps":total,"remaining_steps":remaining,
+            "exhausted":remaining<=0,"allocations":[{"key":key_for(m),"weight":w,"reserved_steps":used.get(key_for(m),0)}
+                  for m,w in zip(missions,policy["weights"])],
+            "inflight":dict(zip(("id","key","steps"),inflight)) if inflight else None}
+
+def recover(port,portfolio,reservation_id,confirmed_stopped):
+    """Apenas depois de confirmação humana de que o processo anterior parou. Sem reembolso."""
+    if confirmed_stopped is not True:raise PermissionError("confirme o encerramento do processo anterior")
+    if type(reservation_id) is not int:raise ValueError("reserva inválida")
+    with port.db:
+        port.db.execute("BEGIN IMMEDIATE")
+        row=port.db.execute("SELECT mission FROM reservations WHERE portfolio=? AND id=? AND state='reserved'",(portfolio,reservation_id)).fetchone()
+        if row is None:raise ValueError("reserva não está pendente")
+        control=port.impeto.db.execute("SELECT owner,expires FROM controls WHERE mission=?",(row[0],)).fetchone()
+        if control and control[0] and control[1]>time.time():raise LeaseBusy("lease da missão ainda ativa")
+        port.db.execute("UPDATE reservations SET state='abandoned' WHERE id=?",(reservation_id,))
+
+def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for):
+    db=port.db
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        missions,_,started,_=port._read(portfolio)
+        if budget_report(db,portfolio,missions)["inflight"]:raise LeaseBusy("reserva pendente: reconciliar antes de retomar")
+        if started and not resume:raise PermissionError("retomada de carteira exige autorização")
+        if not started and not resume and any(port.impeto.db.execute("SELECT started FROM missions WHERE id=?",(key_for(m),)).fetchone()[0] is not None for m in missions):
+            raise PermissionError("carteira inclui missão já iniciada; autorize retomada")
+        db.execute("UPDATE portfolios SET started=1 WHERE id=?",(portfolio,))
+    deferred_now=set()
+    for _ in range(max_ticks):
+        # Reserva e cursor são confirmados antes de chamar quaisquer serviços.
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            missions,cursor,_,_=port._read(portfolio)
+            b=budget_report(db,portfolio,missions)
+            if b["inflight"]:raise LeaseBusy("outra reserva pendente")
+            if b["exhausted"]:break
+            pending=[idx for idx,m in enumerate(missions) if key_for(m) not in deferred_now
+                     and port.impeto.report(key_for(m))["status"] not in TERMINAL]
+            if not pending:break
+            # Serviço virtual ponderado; desempate round-robin. Frações exatas.
+            idx=min(pending,key=lambda i:(Fraction(b["allocations"][i]["reserved_steps"]+1,b["allocations"][i]["weight"]),(i-cursor)%len(missions)))
+            m=missions[idx];k=key_for(m);steps=min(quantum,b["remaining_steps"])
+            rid=db.execute("INSERT INTO reservations(portfolio,mission,steps,state) VALUES(?,?,?,'reserved')",(portfolio,k,steps)).lastrowid
+            db.execute("UPDATE portfolios SET cursor=?,ticks=ticks+1 WHERE id=?",((idx+1)%len(missions),portfolio))
+        # Uma falha inesperada deixa a reserva pendente, sem possibilidade de reembolso.
+        try:
+            translate,execute,lookup=services(json.loads(canonical(m)))
+            replanner=replan_for(json.loads(canonical(m))) if replan_for is not None else None
+            if replanner is not None and not callable(replanner):raise ValueError("replanner inválido")
+        except (ConnectionError,TimeoutError,sqlite3.OperationalError):
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                deferred_now.add(k)
+                db.execute("INSERT OR REPLACE INTO deferred VALUES(?,?,?)",(portfolio,k,"serviço temporariamente indisponível"))
+                if db.execute("UPDATE reservations SET state='deferred' WHERE id=? AND state='reserved'",(rid,)).rowcount!=1:
+                    raise LeaseBusy("reserva substituída")
+            continue
+        port.impeto.run(m,translate,execute,lookup=lookup,resume=True,max_steps=steps,replanner=replanner)
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("UPDATE reservations SET state='settled' WHERE id=? AND state='reserved'",(rid,)).rowcount!=1:
+                raise LeaseBusy("reserva substituída")
+            db.execute("DELETE FROM deferred WHERE portfolio=? AND mission=?",(portfolio,k))
+    return port.report(portfolio)

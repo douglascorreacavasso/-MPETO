@@ -331,3 +331,24 @@ flowchart TD
 ```
 
 [Word](ARQUITETURA-D7.docx), fontes [componentes](diagramas/D7-componentes.dot), [fluxograma](diagramas/D7-fluxo.dot) e [perfil](../contratos/PERFIL-D7.md).
+
+## D8 — mudanças de arquitetura
+
+Política global imutável com reservas anteriores ao despacho, distribuição ponderada por missão e recuperação explícita de reserva pendente; integração opcional do aprendizado/CAIN ao portfólio.
+
+```mermaid
+flowchart TD
+ A[Carteira autorizada e pesos] --> B{Saldo de passos?}
+ B -->|Sim| C[Selecionar menor serviço virtual]
+ C --> D[Persistir reserva e cursor]
+ D --> E[Serviços e lease por missão]
+ E --> F{Retorno confirmado?}
+ F -->|Sim| G[Liquidar reserva e atualizar estado]
+ F -->|Indisponível| H[Adiar missão sem reembolso]
+ F -->|Interrupção inesperada| I[Reserva pendente; recuperar explicitamente]
+ G --> B
+ H --> B
+ B -->|Não| J[Pausar se ainda faltam missões]
+```
+
+[Word](ARQUITETURA-D8.docx), fontes [componentes](diagramas/D8-componentes.dot), [fluxograma](diagramas/D8-fluxo.dot) e [perfil](../contratos/PERFIL-D8.md).

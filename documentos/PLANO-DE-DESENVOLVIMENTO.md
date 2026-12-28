@@ -70,3 +70,9 @@ Próximo: múltiplos objetivos e alternativas autorizadas além de buscas de arq
 80 testes integrados, 9 novos. Duas missões em projetos distintos: após 2 ticks, um recibo em cada; após retomada, 6 ticks, três recibos por missão. Missão incompleta não impede outra de completar. Serviço ausente adiado uma vez por ativação; outra missão conclui. Proposta de DAG aprovada executa três ações reais; critério divergente recusado sem recibos. Replanejamento de cauda: 3 recibos contra 4 na ordem original, também 3 via carteira; permutação inválida mantém fila.
 
 D8: ampliar tipos de missão e experimentar múltiplas estratégias em holdout; portfólio com limite global explícito e política de prioridades; conexão efetiva BIM/CAIN em ambiente autorizado. [Evidências](VERIFICACAO-D7.md), [Word](ARQUITETURA-D7.docx).
+
+## Checkpoint D8
+
+88 testes integrados, 8 novos. Duas missões de pesos 1 e 3, teto quatro e quantum um: após retomada, 1 e 3 recibos reais; outra ativação não despacha. Quantum 8 limitado a saldo 2. Falha antes da execução deixa reserva pendente, concorrente recusado, recuperação sem reembolso. Serviço indisponível consome a reserva conservadora, outra missão conclui. Prévia automática aprovada executa três tarefas; mínimos de métricas divergentes não concluem. Replanejamento com fornecedor local: três recibos, cauda válida, feedback comprovado.
+
+D9: política de prioridades baseada também em prazos e estimativas verificáveis; supervisor de execução e cancelamento por carteira, avaliação comparativa de proatividade; homologar CAIN/BIM em ambiente autorizado. [Evidências](VERIFICACAO-D8.md), [Word](ARQUITETURA-D8.docx).

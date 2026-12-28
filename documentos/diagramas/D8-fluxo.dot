@@ -1,0 +1,8 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad="0.13",nodesep="0.28",ranksep="0.32",fontname="DejaVu Sans"];
+node [shape=box,style="rounded,filled",fillcolor="#EAF2F5",color="#476675",fontname="DejaVu Sans",fontsize=12,margin="0.14,0.08"];
+edge [color="#476675",fontname="DejaVu Sans",fontsize=10,arrowsize=.7];
+
+  a[label="Carteira autorizada e pesos"]; q[label="Saldo e nenhuma\nreserva pendente?",shape=diamond,fillcolor="#FFF0D1"]; end[label="Pausar / relatar\nsem falso sucesso",fillcolor="#F4E4E4"]; b[label="Escolher menor serviço virtual"]; c[label="Persistir reserva e cursor"]; d[label="Executar quantum da missão"]; r[label="Retorno do serviço?",shape=diamond,fillcolor="#FFF0D1"]; yes[label="Liquidar reserva"]; off[label="Adiar missão\nsem reembolso"]; crash[label="Reserva pendente\nrecuperação explícita",fillcolor="#F4E4E4"];
+  a->q;q->end[label="não"];q->b[label="sim"];b->c->d->r;r->yes[label="normal"];r->off[label="indisponível"];r->crash[label="interrupção"];yes->q[constraint=false];off->q[constraint=false];
+}

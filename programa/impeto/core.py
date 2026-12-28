@@ -49,6 +49,10 @@ def plan(mission, *, dependencies=None, priorities=None):
               and isinstance(args["path"],str) and NAME.fullmatch(args["path"])
               and type(args["min_words"]) is int and 1<=args["min_words"]<=1048576):
             instruction,cap="contar palavras de "+args["path"],"files.word_count"
+        elif (pred=="files.text_stats.at_least" and set(args)=={"path","min_words","min_lines"}
+              and isinstance(args["path"],str) and NAME.fullmatch(args["path"])
+              and all(type(args[k]) is int and 1<=args[k]<=1048576 for k in ("min_words","min_lines"))):
+            instruction,cap="medir texto de "+args["path"],"files.text_stats"
         else:
             raise ValueError("critério sem método: " + pred)
         if cap not in mission["allowed_capabilities"] or "read_only" not in mission["allowed_effects"]:
@@ -133,6 +137,12 @@ def verified(cmd, receipt, evidence, task):
         return (set(evidence)=={"path","matches","bytes","sha256"} and evidence["path"]==args["path"]
                 and type(evidence["matches"]) is int and type(evidence["bytes"]) is int
                 and args["min_count"]<=evidence["matches"]<=evidence["bytes"]<=1048576
+                and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
+    if task["capability"]=="files.text_stats":
+        return (set(evidence)=={"path","lines","words","chars","bytes","sha256"} and evidence["path"]==args["path"]
+                and all(type(evidence[k]) is int for k in ("lines","words","chars","bytes"))
+                and args["min_words"]<=evidence["words"]<=evidence["chars"]<=evidence["bytes"]<=1048576
+                and args["min_lines"]<=evidence["lines"]<=evidence["chars"]
                 and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
     if task["capability"]=="files.word_count":
         return (set(evidence)=={"path","words","bytes","sha256"} and evidence["path"]==args["path"]
