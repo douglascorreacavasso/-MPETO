@@ -155,3 +155,28 @@ Local-first, recuperação durável, isolamento por escopo, precisão de estado 
 ## 10. Relação com o existente
 
 Gerente do BIM tem ciclo automático de ordens explícitas e fila; agente BIM tem tarefas e checkpoints; V3 R15 tem fila de QA delimitada e R24 consultivo. MÉTIS 0.1.0 tem replanejamento simbólico simulado. Integrar por adaptadores/pins, não assumir cobertura geral. Referências: [BIM](https://github.com/douglascorreacavasso/BIM---o-Jarvis), [MOTRIZ](https://github.com/douglascorreacavasso/MOTRIZ-Fabrica-de-Motores), [CAIN Studio](https://github.com/douglascorreacavasso/CAIN-Studio). Nenhuma fonte ou instalação desses projetos é alterada nesta etapa.
+
+## Implementação parcial D1
+
+Planejador determinístico converte critérios conhecidos em tarefas independentes, persiste fila, dispara em ordem e valida recibo e critério antes da conclusão.
+
+R1 parcial (fila finita e estado); R2 parcial (checkpoint/retomada manual); R3 parcial (integração local direta). DAG, lease distribuído, cancelamento, múltiplos nós e BIM ainda pendentes.
+
+```mermaid
+flowchart TD
+ A[Missão e critérios autorizados] --> B[ÍMPETO: fila persistente]
+ B --> C[EXEGESE: comando tipado]
+ C --> D[Executor: política local]
+ D --> E{Ação permitida?}
+ E -->|Sim| F[Leitura real e verificação]
+ E -->|Não| G[Falha ou bloqueio]
+ F --> H[Recibo e evidência]
+ H --> I[ÍMPETO confere critério]
+ G --> J[Marca incompleta]
+ I --> K{Tarefas restantes?}
+ J --> K
+ K -->|Sim| B
+ K -->|Não| L[Concluída ou incompleta]
+```
+
+Cada módulo grava SQLite próprio, sem fusão; callbacks locais e sem transporte externo autenticado.

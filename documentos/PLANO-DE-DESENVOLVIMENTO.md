@@ -38,3 +38,7 @@ Estado: planejamento; nenhuma bateria operacional executada nesta revisão.
 ## Definição de pronto
 
 Contrato, testes unitários/integração/e2e e negativos aprovados; zero ação fora do escopo/duplicada e zero falsa conclusão; fonte versionada; index, manual, imagens reais, instalador único/rollback e prova física quando aplicável. Branch/PR candidata, revisão e CI. Manter log de decisões e atualizações da documentação a cada rodada.
+
+## Checkpoint D1 — candidato local
+
+R1 parcial (fila finita e estado); R2 parcial (checkpoint/retomada manual); R3 parcial (integração local direta). DAG, lease distribuído, cancelamento, múltiplos nós e BIM ainda pendentes. Evidência: [VERIFICACAO-D1.md](VERIFICACAO-D1.md). Próxima rodada: DAG/lease/reconciliação, gramática tipada mais ampla e adaptador Windows em laboratório autorizado, sem afirmar suporte antes da prova.
