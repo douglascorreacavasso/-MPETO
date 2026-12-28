@@ -1,0 +1,16 @@
+digraph G {
+graph [bgcolor="white",rankdir=TB,pad="0.14",nodesep="0.24",ranksep="0.36",dpi=190];
+node [shape=box,style="rounded,filled",fillcolor="#EAF2F6",color="#647F8D",fontname="DejaVu Sans",fontsize=13,margin="0.13,0.08"];
+edge [color="#647F8D",fontname="DejaVu Sans",fontsize=10,arrowsize=0.65];
+A [label="Carteira autorizada"];
+B [label="Cancelamento\nsolicitado?",shape=diamond,fillcolor="#FFF1CE"];
+C [label="Propagar flags duráveis"];
+D [label="Dono ou reserva\npendente?",shape=diamond,fillcolor="#FFF1CE"];
+E [label="Pausar / reconciliar",fillcolor="#F7DFDF"];
+F [label="Encerrar sem novo despacho",fillcolor="#DDF2E5"];
+G [label="Estimar tarefas restantes"];
+H [label="Priorizar menor folga\nou pesos D8"];
+I [label="Reservar passos, executar quantum"];
+A -> B; B -> C [label="sim"]; C -> D; D -> E [label="sim"]; D -> F [label="não"];
+B -> G [label="não"]; G -> H; H -> I; I -> B [label="novo tick"]; {rank=same; C; G} {rank=same; D; H}
+}

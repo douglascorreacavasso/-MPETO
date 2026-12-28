@@ -352,3 +352,22 @@ flowchart TD
 ```
 
 [Word](ARQUITETURA-D8.docx), fontes [componentes](diagramas/D8-componentes.dot), [fluxograma](diagramas/D8-fluxo.dot) e [perfil](../contratos/PERFIL-D8.md).
+
+## D9 — mudanças de arquitetura
+
+Supervisor cooperativo da carteira com cancelamento durável, prazo relativo e folga estimada; recibos e reservas preservados.
+
+```mermaid
+flowchart TD
+ A[Carteira autorizada e política] --> B{Cancelamento solicitado?}
+ B -->|Sim| C[Propagar flags e preservar recibos]
+ C --> D{Reserva ou dono pendente?}
+ D -->|Sim| E[Pausar e reconciliar]
+ D -->|Não| F[Encerrar sem despacho novo]
+ B -->|Não| G[Estimar tarefas e folga]
+ G --> H[Escolher menor folga ou peso D8]
+ H --> I[Reservar e executar quantum]
+ I --> B
+```
+
+[Word](ARQUITETURA-D9.docx), fontes [componentes](diagramas/D9-componentes.dot), [fluxograma](diagramas/D9-fluxo.dot) e [perfil](../contratos/PERFIL-D9.md).

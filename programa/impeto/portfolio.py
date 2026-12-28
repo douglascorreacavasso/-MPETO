@@ -23,6 +23,8 @@ class Portfolio:
           portfolio TEXT NOT NULL, mission TEXT NOT NULL, reason TEXT NOT NULL,PRIMARY KEY(portfolio,mission))""")
         from .budget import install
         install(self.db)
+        from .supervisor import install as install_supervisor
+        install_supervisor(self.db)
         self.db.commit()
 
     def close(self):self.db.close()
@@ -72,8 +74,21 @@ class Portfolio:
         budget=budget_report(self.db,portfolio_id,missions)
         if budget is not None:
             result["budget"]=budget
-            if budget["inflight"]:result["status"]="paused"
+            from .budget import policy_of
+            from .supervisor import snapshot
+            sup=snapshot(self,portfolio_id,missions,reports,policy_of(self.db,portfolio_id))
+            result["supervision"]=sup
+            if budget["inflight"] or sup["cancellation_pending"]:result["status"]="paused"
+            elif sup["cancel_requested"] and status!="completed":result["status"]="cancelled"
         return result
+
+    def cancel(self,portfolio_id,*,approved=False):
+        from .supervisor import request_cancel
+        return request_cancel(self,portfolio_id,approved=approved)
+
+    def reconcile_cancel(self,portfolio_id,*,confirmed_stopped=False):
+        from .supervisor import reconcile
+        return reconcile(self,portfolio_id,confirmed_stopped=confirmed_stopped)
 
     def recover_budget(self,portfolio_id,reservation_id,*,confirmed_stopped=False):
         from .budget import recover

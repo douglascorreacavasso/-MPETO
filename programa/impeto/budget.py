@@ -9,11 +9,16 @@ from .portfolio import key_for,TERMINAL
 
 def policy_body(policy,count):
     if policy is None:return None
-    if (type(policy) is not dict or set(policy)!={"max_steps","weights"}
+    if (type(policy) is not dict or set(policy) not in ({"max_steps","weights"},{"max_steps","weights","deadline_seconds","seconds_per_task"})
         or type(policy["max_steps"]) is not int or not 1<=policy["max_steps"]<=8192
         or type(policy["weights"]) is not list or len(policy["weights"])!=count
         or any(type(w) is not int or not 1<=w<=8 for w in policy["weights"])):
         raise ValueError("política global inválida")
+    if "deadline_seconds" in policy:
+        ds=policy["deadline_seconds"]
+        if (type(ds) is not list or len(ds)!=count or any(type(v) is not int or not 1<=v<=604800 for v in ds)
+            or type(policy["seconds_per_task"]) is not int or not 1<=policy["seconds_per_task"]<=60):
+            raise ValueError("prazos ou estimativa inválidos")
     return canonical(policy)
 
 def install(db):
@@ -52,7 +57,9 @@ def recover(port,portfolio,reservation_id,confirmed_stopped):
         port.db.execute("UPDATE reservations SET state='abandoned' WHERE id=?",(reservation_id,))
 
 def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for):
+    from .supervisor import begin,cancelled,reconcile,estimate
     db=port.db
+    if cancelled(db,portfolio):return reconcile(port,portfolio)
     with db:
         db.execute("BEGIN IMMEDIATE")
         missions,_,started,_=port._read(portfolio)
@@ -61,12 +68,14 @@ def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for):
         if not started and not resume and any(port.impeto.db.execute("SELECT started FROM missions WHERE id=?",(key_for(m),)).fetchone()[0] is not None for m in missions):
             raise PermissionError("carteira inclui missão já iniciada; autorize retomada")
         db.execute("UPDATE portfolios SET started=1 WHERE id=?",(portfolio,))
+        begin(db,portfolio)
     deferred_now=set()
     for _ in range(max_ticks):
         # Reserva e cursor são confirmados antes de chamar quaisquer serviços.
         with db:
             db.execute("BEGIN IMMEDIATE")
             missions,cursor,_,_=port._read(portfolio)
+            if cancelled(db,portfolio):break
             b=budget_report(db,portfolio,missions)
             if b["inflight"]:raise LeaseBusy("outra reserva pendente")
             if b["exhausted"]:break
@@ -74,7 +83,14 @@ def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for):
                      and port.impeto.report(key_for(m))["status"] not in TERMINAL]
             if not pending:break
             # Serviço virtual ponderado; desempate round-robin. Frações exatas.
-            idx=min(pending,key=lambda i:(Fraction(b["allocations"][i]["reserved_steps"]+1,b["allocations"][i]["weight"]),(i-cursor)%len(missions)))
+            policy=policy_of(db,portfolio)
+            def rank(i):
+                weighted=(Fraction(b["allocations"][i]["reserved_steps"]+1,b["allocations"][i]["weight"]),(i-cursor)%len(missions))
+                if "deadline_seconds" not in policy:return weighted
+                remaining=estimate(port,missions[i],port.impeto.report(key_for(missions[i])))
+                # Tempo decorrido é comum a todas as missões; menor folga primeiro.
+                return (policy["deadline_seconds"][i]-remaining*policy["seconds_per_task"],*weighted)
+            idx=min(pending,key=rank)
             m=missions[idx];k=key_for(m);steps=min(quantum,b["remaining_steps"])
             rid=db.execute("INSERT INTO reservations(portfolio,mission,steps,state) VALUES(?,?,?,'reserved')",(portfolio,k,steps)).lastrowid
             db.execute("UPDATE portfolios SET cursor=?,ticks=ticks+1 WHERE id=?",((idx+1)%len(missions),portfolio))
@@ -91,10 +107,17 @@ def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for):
                 if db.execute("UPDATE reservations SET state='deferred' WHERE id=? AND state='reserved'",(rid,)).rowcount!=1:
                     raise LeaseBusy("reserva substituída")
             continue
+        if cancelled(db,portfolio):
+            reconcile(port,portfolio)
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                if db.execute("UPDATE reservations SET state='cancelled' WHERE id=? AND state='reserved'",(rid,)).rowcount!=1:
+                    raise LeaseBusy("reserva substituída")
+            break
         port.impeto.run(m,translate,execute,lookup=lookup,resume=True,max_steps=steps,replanner=replanner)
         with db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("UPDATE reservations SET state='settled' WHERE id=? AND state='reserved'",(rid,)).rowcount!=1:
                 raise LeaseBusy("reserva substituída")
             db.execute("DELETE FROM deferred WHERE portfolio=? AND mission=?",(portfolio,k))
-    return port.report(portfolio)
+    return reconcile(port,portfolio) if cancelled(db,portfolio) else port.report(portfolio)

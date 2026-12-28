@@ -266,6 +266,26 @@ class Impeto:
             if self.db.execute("UPDATE controls SET cancelled=1 WHERE mission=?", (key,)).rowcount != 1:
                 raise KeyError("missão não encontrada")
 
+    def cancel_idle_many(self, keys, *, confirmed_stopped=False):
+        """Sinaliza todas as missões; fecha só as sem proprietário, preservando recibos.
+        Proprietário expirado não implica processo parado; recuperação segue explícita.
+        """
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            for key in keys:
+                row=self.db.execute("SELECT owner,expires FROM controls WHERE mission=?",(key,)).fetchone()
+                if row is None:raise KeyError("missão não encontrada")
+                self.db.execute("UPDATE controls SET cancelled=1 WHERE mission=?",(key,))
+                if row[0] is not None:
+                    if confirmed_stopped is not True or row[1] is None or row[1]>time.time():continue
+                    self.db.execute("UPDATE controls SET owner=NULL,expires=NULL WHERE mission=?",(key,))
+                if self.report(key)["status"]!="paused":continue
+                self.db.execute("""UPDATE journal SET reason='cancelamento da carteira' WHERE mission=? AND task IN
+                    (SELECT id FROM tasks WHERE mission=? AND state NOT IN ('succeeded','failed','blocked','cancelled','uncertain','skipped'))""",(key,key))
+                self.db.execute("""UPDATE tasks SET state=CASE WHEN state='dispatching' THEN 'uncertain' ELSE 'cancelled' END
+                    WHERE mission=? AND state NOT IN ('succeeded','failed','blocked','cancelled','uncertain','skipped')""",(key,))
+                self.db.execute("UPDATE discovery SET phase='cancelled' WHERE mission=? AND phase NOT IN ('matched','exhausted','blocked')",(key,))
+
     def _claim(self, key, resume):
         token = uuid.uuid4().hex
         now = time.time()

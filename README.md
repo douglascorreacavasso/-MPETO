@@ -1,6 +1,6 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d8.candidate.1 · 28/12/2026  
+**Versão candidata:** 0.1.0-d9.candidate.1 · 28/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
 **Estado:** quinto piloto funcional em Linux, aprendizado especializado e processos separados; não homologado.
 
@@ -9,9 +9,9 @@
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
-- [Arquitetura e diagramas em Word](documentos/ARQUITETURA-D8.docx)
-- [Perfil de execução D8](contratos/PERFIL-D8.md)
-- [Evidência de testes D8](documentos/VERIFICACAO-D8.md)
+- [Arquitetura e diagramas em Word](documentos/ARQUITETURA-D9.docx)
+- [Perfil de execução D9](contratos/PERFIL-D9.md)
+- [Evidência de testes D9](documentos/VERIFICACAO-D9.md)
 - [Perfil de execução D4](contratos/PERFIL-D4.md)
 - [Evidência de testes D4](documentos/VERIFICACAO-D4.md)
 - [Perfil de execução D3](contratos/PERFIL-D3.md)
@@ -75,3 +75,11 @@ Carteira durável de até 16 missões distintas, alternância round-robin, trata
 Política global imutável com reservas anteriores ao despacho, distribuição ponderada por missão e recuperação explícita de reserva pendente; integração opcional do aprendizado/CAIN ao portfólio.
 
 181 testes locais, candidato. [Word com desenhos](documentos/ARQUITETURA-D8.docx), [evidência](documentos/VERIFICACAO-D8.md), [perfil](contratos/PERFIL-D8.md). Sem homologação externa.
+
+## Piloto D9
+
+Supervisor cooperativo da carteira com cancelamento durável, prazo relativo e folga estimada; recibos e reservas preservados.
+
+96 testes integrados, 8 novos. Duas missões com prazos 120 e 20 s e estimativa de 5 s/tarefa: a segunda recebe as duas primeiras reservas antes e depois de reabrir o banco. Cancelamento antes da ativação: zero passos; durante serviços: uma reserva, zero recibos; durante despacho: um recibo preservado, demais tarefas canceladas. Reserva interrompida requer recuperação sem reembolso; proprietário expirado exige confirmação explícita, despacho sem confirmação fica uncertain. Worker EXEGESE retorna campo faltante sem recibos; novo objetivo corrigido, gate aprovado, três recibos reais.
+
+[Word D9](documentos/ARQUITETURA-D9.docx) · [Perfil D9](contratos/PERFIL-D9.md) · [Evidência D9](documentos/VERIFICACAO-D9.md). Candidato, não homologado.

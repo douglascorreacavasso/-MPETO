@@ -77,6 +77,33 @@ class LocalWorker:
                 raise ValueError("proposta não correlacionada")
         return data["commands"]
 
+    def diagnose_objective(self,mission,*,list_first=False):
+        """Diagnóstico correlacionado, informativo; nunca corrige a missão."""
+        if self.service!="exegese" or digest(mission)!=digest(self.mission):
+            raise PermissionError("serviço ou missão divergente")
+        if type(list_first) is not bool:raise ValueError("política inválida")
+        data=self.call("translate",{"mode":"diagnose_objective","list_first":list_first})
+        codes={"budget_exceeded","list_seed_ambiguous","unsupported_predicate","missing_fields",
+               "invalid_fields","unexpected_fields","capability_unavailable"}
+        fields={"path","needle","bytes","min_words","min_lines","min_count"}
+        if (set(data)!={"ready","issues"} or type(data["ready"]) is not bool or type(data["issues"]) is not list
+            or data["ready"]!= (not data["issues"]) or len(data["issues"])>4*len(mission["criteria"])+2):
+            raise ValueError("diagnóstico inválido")
+        seen=set()
+        for issue in data["issues"]:
+            if (type(issue) is not dict or set(issue)!={"criterion_index","code","fields"}
+                or type(issue["criterion_index"]) is not int or not 0<=issue["criterion_index"]<=len(mission["criteria"])
+                or type(issue["code"]) is not str or issue["code"] not in codes or type(issue["fields"]) is not list
+                or not all(type(f) is str and f in fields for f in issue["fields"])
+                or issue["fields"]!=sorted(set(issue["fields"]))):
+                raise ValueError("diagnóstico não correlacionado")
+            idx,code=issue["criterion_index"],issue["code"]
+            if ((idx==0)!=(code in {"budget_exceeded","list_seed_ambiguous"})
+                or bool(issue["fields"])!=(code in {"missing_fields","invalid_fields"}) or (idx,code) in seen):
+                raise ValueError("diagnóstico inconsistente")
+            seen.add((idx,code))
+        return data
+
     def preview_objective(self,mission,*,list_first=False):
         """Prévia automaticamente derivada de critérios, sem aprovação/execução."""
         if self.service!="exegese" or digest(mission)!=digest(self.mission):

@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d9.candidate.1 — 28/12/2026
+
+- Supervisor cooperativo da carteira com cancelamento durável, prazo relativo e folga estimada; recibos e reservas preservados.
+- 20 novos testes + 181 regressões: 201/201.
+- Word D9, fontes DOT e perfil D9 versionados; D8 preservado.
+
 ## 0.1.0-d8.candidate.1 — 28/12/2026
 
 - Política global imutável com reservas anteriores ao despacho, distribuição ponderada por missão e recuperação explícita de reserva pendente; integração opcional do aprendizado/CAIN ao portfólio.

@@ -128,3 +128,9 @@ Cada missão tem orçamento e configuração próprios. Prévia de DAG não exec
 Política global imutável com reservas anteriores ao despacho, distribuição ponderada por missão e recuperação explícita de reserva pendente; integração opcional do aprendizado/CAIN ao portfólio.
 
 Carteira com teto de passos reservado por missão, sem controle físico de CPU/RAM. Prévia automática de critérios não concede autoridade: gate e verificador permanecem. Executor retorna métricas agregadas sem texto bruto. CAIN opt-in por envelope, sem modelo real. [Perfil D8](../contratos/PERFIL-D8.md).
+
+## D9 — integração
+
+Supervisor cooperativo da carteira com cancelamento durável, prazo relativo e folga estimada; recibos e reservas preservados.
+
+ÍMPETO supervisiona o orçamento e pode cancelar cooperativamente; missão com critério incompleto recebe diagnóstico correlacionado pelo EXEGESE, sem alteração da autorização. Correção demanda novo plano e gate. Executor mantém política e adaptador POSIX; a sonda nativa Windows não participa do RPC e permanece isolada. Sem integração BIM/CAIN real. [Perfil D9](../contratos/PERFIL-D9.md).

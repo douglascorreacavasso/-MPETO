@@ -76,3 +76,9 @@ D8: ampliar tipos de missão e experimentar múltiplas estratégias em holdout; 
 88 testes integrados, 8 novos. Duas missões de pesos 1 e 3, teto quatro e quantum um: após retomada, 1 e 3 recibos reais; outra ativação não despacha. Quantum 8 limitado a saldo 2. Falha antes da execução deixa reserva pendente, concorrente recusado, recuperação sem reembolso. Serviço indisponível consome a reserva conservadora, outra missão conclui. Prévia automática aprovada executa três tarefas; mínimos de métricas divergentes não concluem. Replanejamento com fornecedor local: três recibos, cauda válida, feedback comprovado.
 
 D9: política de prioridades baseada também em prazos e estimativas verificáveis; supervisor de execução e cancelamento por carteira, avaliação comparativa de proatividade; homologar CAIN/BIM em ambiente autorizado. [Evidências](VERIFICACAO-D8.md), [Word](ARQUITETURA-D8.docx).
+
+## Checkpoint D9
+
+96 testes integrados, 8 novos. Duas missões com prazos 120 e 20 s e estimativa de 5 s/tarefa: a segunda recebe as duas primeiras reservas antes e depois de reabrir o banco. Cancelamento antes da ativação: zero passos; durante serviços: uma reserva, zero recibos; durante despacho: um recibo preservado, demais tarefas canceladas. Reserva interrompida requer recuperação sem reembolso; proprietário expirado exige confirmação explícita, despacho sem confirmação fica uncertain. Worker EXEGESE retorna campo faltante sem recibos; novo objetivo corrigido, gate aprovado, três recibos reais.
+
+D10: avaliação comparativa em holdout entre políticas, previsão de duração baseada em observações verificadas, supervisor de ativação persistente com limites e encerramento controlado; BIM/CAIN real, Windows e CI em laboratório. [Evidências](VERIFICACAO-D9.md), [Word](ARQUITETURA-D9.docx).
