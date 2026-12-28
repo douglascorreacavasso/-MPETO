@@ -8,10 +8,11 @@ NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\Z")
 SEED = "task-001"
 SEARCH = "files.locate_sha256"
 TEXT_SEARCH = "files.locate_text"
+LINE_SEARCH = "files.locate_lines"
 
 def search_spec(mission):
     criteria=mission["criteria"]
-    located=[c for c in criteria if c["predicate_id"] in (SEARCH,TEXT_SEARCH)]
+    located=[c for c in criteria if c["predicate_id"] in (SEARCH,TEXT_SEARCH,LINE_SEARCH)]
     if not located:return None
     if len(criteria)!=1:raise ValueError("busca dinâmica exige um único critério")
     pred=located[0]["predicate_id"];a=located[0]["arguments"]
@@ -22,6 +23,12 @@ def search_spec(mission):
         if set(a)!={"sha256","max_candidates"} or not isinstance(a["sha256"],str) or not re.fullmatch("[a-f0-9]{64}",a["sha256"]):
             raise ValueError("digest inválido")
         capability="files.sha256";goal=a["sha256"]
+    elif pred==LINE_SEARCH:
+        if (set(a)!={"min_lines","max_candidates","wave_size"} or type(a["min_lines"]) is not int
+            or not 1<=a["min_lines"]<=1048576 or type(a["wave_size"]) is not int
+            or not 1<=a["wave_size"]<=a["max_candidates"]):
+            raise ValueError("critério de linhas ou onda inválido")
+        capability="files.line_count";goal=digest([pred,a["min_lines"]])
     else:
         if (set(a)!={"needle","min_count","max_candidates"} or not isinstance(a["needle"],str)
             or not 1<=len(a["needle"])<=80 or not a["needle"].isprintable() or '"' in a["needle"]
@@ -33,6 +40,8 @@ def search_spec(mission):
     return {**a,"capability":capability,"goal_sha256":goal}
 
 def matches(spec,evidence):
+    if spec["capability"]=="files.line_count":
+        return type(evidence.get("lines")) is int and evidence["lines"]>=spec["min_lines"]
     return (evidence.get("sha256")==spec["sha256"] if spec["capability"]=="files.sha256"
             else type(evidence.get("matches")) is int and evidence["matches"]>=spec["min_count"])
 
@@ -40,6 +49,9 @@ def candidate_task(spec,tid,name):
     if spec["capability"]=="files.sha256":
         instruction="calcular sha256 de "+name
         criterion={"predicate_id":"files.sha256.verified","arguments":{"path":name}}
+    elif spec["capability"]=="files.line_count":
+        instruction="contar linhas de "+name
+        criterion={"predicate_id":"files.line_count.observed","arguments":{"path":name,"min_lines":0}}
     else:
         instruction='contar ocorrências de "'+spec["needle"]+'" em '+name
         criterion={"predicate_id":"files.text_count.observed","arguments":{"path":name,"needle":spec["needle"],"min_count":0}}
@@ -85,7 +97,12 @@ def expand(impeto, key, token, mission, end, proposer=None):
             impeto._fence(key,token)
             if time.time() >= end or db.execute("SELECT cancelled FROM controls WHERE mission=?", (key,)).fetchone()[0]:
                 return
-            for i,name in enumerate(selected,2):
+            if "wave_size" in spec:
+                db.execute("INSERT INTO discovery_pool VALUES(?,?,?)",(key,canonical(selected),min(len(selected),spec["wave_size"])))
+                selected_now=selected[:spec["wave_size"]]
+            else:
+                selected_now=selected
+            for i,name in enumerate(selected_now,2):
                 tid = f"task-{i:03d}"
                 task = candidate_task(spec,tid,name)
                 db.execute("INSERT INTO tasks VALUES(?,?,?,'pending',NULL)",(key,tid,canonical(task)))
@@ -112,4 +129,17 @@ def expand(impeto, key, token, mission, end, proposer=None):
     elif rows and all(state in {"succeeded","failed","blocked","uncertain","cancelled","skipped"} for _,state,_ in rows):
         with db:
             impeto._fence(key,token)
+            if time.time()>=end or db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
+                return
+            pool=db.execute("SELECT names,cursor FROM discovery_pool WHERE mission=?",(key,)).fetchone()
+            if pool is not None:
+                names,cursor=json.loads(pool[0]),pool[1]
+                next_cursor=min(len(names),cursor+spec["wave_size"])
+                if next_cursor>cursor:
+                    for i in range(cursor,next_cursor):
+                        tid=f"task-{i+2:03d}"
+                        db.execute("INSERT INTO tasks VALUES(?,?,?,'pending',NULL)",(key,tid,canonical(candidate_task(spec,tid,names[i]))))
+                        db.execute("INSERT INTO journal (mission,task) VALUES(?,?)",(key,tid))
+                    db.execute("UPDATE discovery_pool SET cursor=? WHERE mission=?",(next_cursor,key))
+                    return
             db.execute("UPDATE discovery SET phase='exhausted' WHERE mission=? AND phase='candidates'",(key,))

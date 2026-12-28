@@ -58,3 +58,9 @@ Aprendizado tabular especializado apenas para busca por digest, sem rede neural,
 ## Checkpoint D5
 
 Busca em raiz autorizada, sem recursão; experiência tabular, sem modelo neural ou proposta CAIN real. [Evidências](VERIFICACAO-D5.md). Próxima rodada: preparar conector de propostas real do portfólio, mais metas verificáveis, adaptador Windows em ambiente apropriado. Gate documental: documento de Word com diagramas desenhados e conferidos em cada versão de arquitetura, junto do README e Markdown técnico.
+
+## Checkpoint D6
+
+71 testes integrados, 6 novos. Busca de quatro candidatos com onda 1: 4 recibos (seed + 3), alvo c.txt. Repetição em nova missão com experiência: 2 recibos. Retomada após pausa: 4 recibos únicos. Arquivo binário falha, próximo candidato prossegue. HTTP double CAIN: 2 recibos com proposta válida; duplicação e instância errada rejeitadas.
+
+Próximo: múltiplos objetivos e alternativas autorizadas além de buscas de arquivos; execução real de CAIN com modelo local e interface configurada. [Provas](VERIFICACAO-D6.md). [Arquitetura Word](ARQUITETURA-D6.docx).

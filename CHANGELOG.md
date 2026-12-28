@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d6.candidate.1 — 28/12/2026
+
+- Replanejamento por ondas de busca verificável; pool/cursor persistidos, observação e avanço após falha ou não correspondência. Conector CAIN opcional, validado e com fallback.
+- 17 testes novos + 123 regressões: 140/140.
+- Word D6 e fontes DOT publicados no candidato, preservando D5.
+
 ## 0.1.0-d5.candidate.1 — 28/12/2026
 
 - Descoberta dinâmica de arquivo por ocorrência literal mínima, expansão de tarefas e experiência D4 reutilizada por objetivo textual separado. Hash anterior preservado; zero ocorrências é observação negativa, não falha de execução.

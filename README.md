@@ -1,6 +1,6 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d5.candidate.1 · 28/12/2026  
+**Versão candidata:** 0.1.0-d6.candidate.1 · 28/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
 **Estado:** quinto piloto funcional em Linux, aprendizado especializado e processos separados; não homologado.
 
@@ -9,9 +9,9 @@
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
-- [Arquitetura e diagramas em Word](documentos/ARQUITETURA-D5.docx)
-- [Perfil de execução D5](contratos/PERFIL-D5.md)
-- [Evidência de testes D5](documentos/VERIFICACAO-D5.md)
+- [Arquitetura e diagramas em Word](documentos/ARQUITETURA-D6.docx)
+- [Perfil de execução D6](contratos/PERFIL-D6.md)
+- [Evidência de testes D6](documentos/VERIFICACAO-D6.md)
 - [Perfil de execução D4](contratos/PERFIL-D4.md)
 - [Evidência de testes D4](documentos/VERIFICACAO-D4.md)
 - [Perfil de execução D3](contratos/PERFIL-D3.md)
@@ -57,3 +57,9 @@ Aprendizado tabular especializado apenas para busca por digest, sem rede neural,
 Descoberta dinâmica de arquivo por ocorrência literal mínima, expansão de tarefas e experiência D4 reutilizada por objetivo textual separado. Hash anterior preservado; zero ocorrências é observação negativa, não falha de execução.
 
 Busca em raiz autorizada, sem recursão; experiência tabular, sem modelo neural ou proposta CAIN real.
+
+## Piloto D6
+
+Replanejamento por ondas de busca verificável; pool/cursor persistidos, observação e avanço após falha ou não correspondência. Conector CAIN opcional, validado e com fallback.
+
+140 testes funcionais locais, candidato. [Arquitetura Word](documentos/ARQUITETURA-D6.docx), [evidências](documentos/VERIFICACAO-D6.md), [perfil](contratos/PERFIL-D6.md). Sem homologação Windows/BIM/CAIN real.

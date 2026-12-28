@@ -41,8 +41,12 @@ def plan(mission, *, dependencies=None, priorities=None):
               and args["needle"].isprintable() and '"' not in args["needle"] and bool(args["needle"].strip())
               and type(args["min_count"]) is int and 1<=args["min_count"]<=1048576):
             instruction, cap = 'contar ocorrências de "'+args["needle"]+'" em '+args["path"],"files.text_count"
+        elif (pred=="files.line_count.at_least" and set(args)=={"path","min_lines"}
+              and isinstance(args["path"],str) and NAME.fullmatch(args["path"])
+              and type(args["min_lines"]) is int and 1<=args["min_lines"]<=1048576):
+            instruction,cap="contar linhas de "+args["path"],"files.line_count"
         else:
-            raise ValueError("critério sem método D3: " + pred)
+            raise ValueError("critério sem método: " + pred)
         if cap not in mission["allowed_capabilities"] or "read_only" not in mission["allowed_effects"]:
             raise PermissionError("critério fora das capacidades autorizadas")
         tasks.append({"id": f"task-{index+1:03d}", "instruction": instruction, "capability": cap, "criterion": criterion})
@@ -126,6 +130,11 @@ def verified(cmd, receipt, evidence, task):
                 and type(evidence["matches"]) is int and type(evidence["bytes"]) is int
                 and args["min_count"]<=evidence["matches"]<=evidence["bytes"]<=1048576
                 and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
+    if task["capability"]=="files.line_count":
+        return (set(evidence)=={"path","lines","bytes","sha256"} and evidence["path"]==args["path"]
+                and type(evidence["lines"]) is int and type(evidence["bytes"]) is int
+                and args["min_lines"]<=evidence["lines"]<=evidence["bytes"]<=1048576
+                and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
     return (set(evidence) == {"path", "sha256", "bytes"} and evidence["path"] == args["path"] and
             isinstance(evidence["sha256"], str) and bool(re.fullmatch("[a-f0-9]{64}", evidence["sha256"])) and
             type(evidence["bytes"]) is int and 0 <= evidence["bytes"] <= 1048576)
@@ -146,6 +155,7 @@ class Impeto:
             CREATE TABLE IF NOT EXISTS controls (mission TEXT PRIMARY KEY, cancelled INTEGER NOT NULL DEFAULT 0, owner TEXT, expires REAL);
             CREATE TABLE IF NOT EXISTS discovery (mission TEXT PRIMARY KEY, phase TEXT NOT NULL,
                eligible INTEGER, selected INTEGER, proposal TEXT, found_task TEXT, found_path TEXT);
+            CREATE TABLE IF NOT EXISTS discovery_pool (mission TEXT PRIMARY KEY,names TEXT NOT NULL,cursor INTEGER NOT NULL);
         """)
         self.db.commit()
 
@@ -204,6 +214,8 @@ class Impeto:
             out["status"]=status
             out["discovery"]={"phase":phase,"eligible":eligible,"selected":selected,
                              "proposal":proposal,"found_task":found_task,"found_path":found_path}
+            pool=self.db.execute("SELECT cursor FROM discovery_pool WHERE mission=?",(key,)).fetchone()
+            if pool is not None:out["discovery"]["materialized"]=pool[0]
         return out
 
     def cancel(self, key):

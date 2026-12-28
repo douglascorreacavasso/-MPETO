@@ -46,6 +46,22 @@ class LocalWorker:
             raise ValueError("comando não correlacionado")
         return c
 
+    def preview_sequence(self,mission,task_ids,instruction):
+        """Consulta apenas; não altera o DAG autorizado nem despacha comandos."""
+        if self.service!="exegese" or digest(mission)!=digest(self.mission):
+            raise PermissionError("serviço ou missão divergente")
+        if type(task_ids) is not list or len(set(task_ids))!=len(task_ids):
+            raise ValueError("IDs inválidos")
+        data=self.call("translate",{"mode":"sequence","task_ids":task_ids,"instruction":instruction})
+        if set(data)!={"commands"} or type(data["commands"]) is not list or len(data["commands"])!=len(task_ids):
+            raise ValueError("sequência ausente ou divergente")
+        for i,c in enumerate(data["commands"]):
+            validate("command",c)
+            if (c["mission_id"]!=mission["mission_id"] or c["scope"]!=mission["scope"]
+                or c["task_id"]!=task_ids[i] or c["depends_on"]!=([] if i==0 else [task_ids[i-1]])):
+                raise ValueError("sequência não correlacionada")
+        return data["commands"]
+
     def _entry(self,op,cmd):
         validate("command",cmd)
         data=self.call(op,{"command":cmd})
