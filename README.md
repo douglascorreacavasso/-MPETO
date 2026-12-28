@@ -1,14 +1,16 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d3.candidate.1 · 28/12/2026  
+**Versão candidata:** 0.1.0-d4.candidate.1 · 28/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
-**Estado:** terceiro piloto funcional local em candidato, somente leitura, não homologado.
+**Estado:** quarto piloto funcional local com processos separados, somente leitura, não homologado.
 
 ÍMPETO mantém uma missão autorizada ativa, identifica lacunas e tarefas necessárias, escolhe o próximo passo viável e acompanha a conclusão com evidência, utilizando outros programas em vez de refazer suas especialidades. Não é o Gerente, o EXEGESE, o Executor ou o CAIN.
 
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
+- [Perfil de execução D4](contratos/PERFIL-D4.md)
+- [Evidência de testes D4](documentos/VERIFICACAO-D4.md)
 - [Perfil de execução D3](contratos/PERFIL-D3.md)
 - [Evidência de testes D3](documentos/VERIFICACAO-D3.md)
 - [Levantamento de integração](documentos/PORTFOLIO-D3.md)
@@ -40,3 +42,9 @@ R1: DAG e prioridade implementados no piloto; R2: lease local, reconciliação e
 Descoberta de candidato por listagem comprovada, expansão transacional do DAG, busca por SHA-256 esperado, descarte de hipótese incompatível, redução após localizar o alvo e porta local opcional para ordenação de alternativas.
 
 Planejamento dinâmico limitado à busca de um digest em raiz autorizada. Replanejamento aberto, múltiplos critérios dinâmicos, descoberta recursiva e aprendizado continuam pendentes; não há chamada real CAIN.
+
+## Piloto D4
+
+Cliente de workers locais por JSON stdin/stdout, envelope correlacionado ao hash da missão; porta de proposta externa tipada; banco de experiência separado, feedback comprovado e ranking empírico por observações anteriores.
+
+Aprendizado tabular especializado apenas para busca por digest, sem rede neural, generalização ampla, transporte de rede, CAIN real ou escrita em alvos. O programa mantém o ciclo D3 e roda demo D4 com processos reais.

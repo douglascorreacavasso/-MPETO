@@ -1,6 +1,6 @@
 # ÍMPETO — roadmap, laboratório e testes
 
-Estado: roadmap histórico D0; checkpoints D1, D2 e D3 ao final (candidatos testados localmente).
+Estado: roadmap histórico D0; checkpoints D1, D2, D3 e D4 ao final (candidatos testados localmente).
 
 | Rodada | Entrega proposta | Gate |
 |---|---|---|
@@ -50,3 +50,7 @@ R1: DAG e prioridade implementados no piloto; R2: lease local, reconciliação e
 ## Checkpoint D3 — candidato local
 
 Planejamento dinâmico limitado à busca de um digest em raiz autorizada. Replanejamento aberto, múltiplos critérios dinâmicos, descoberta recursiva e aprendizado continuam pendentes; não há chamada real CAIN. [Evidências](VERIFICACAO-D3.md). Próximo corte: envelopes de proposta e de feedback por receptor, ampliação de metas verificáveis e integração real em laboratório com CAIN/BIM, homologação Windows em ambiente apropriado.
+
+## Checkpoint D4 — candidato local
+
+Aprendizado tabular especializado apenas para busca por digest, sem rede neural, generalização ampla, transporte de rede, CAIN real ou escrita em alvos. O programa mantém o ciclo D3 e roda demo D4 com processos reais. [Evidências](VERIFICACAO-D4.md). Próximo corte: conector real do portfólio com autorização/configuração explícita, ampliar classes de missões e exploração, testar classificação de erros de interpretação e aprendizagem independente. Preparar adaptador Windows em ambiente apropriado e homologar antes de declarar suporte.

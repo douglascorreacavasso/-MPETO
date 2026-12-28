@@ -1,6 +1,6 @@
 # ÍMPETO — Arquitetura de software e especificação funcional
 
-**Design v0.1.0-draft.1 | 28/12/2026 | Estado: design original (D0); implementações parciais D1/D2/D3 abaixo.**
+**Design v0.1.0-draft.1 | 28/12/2026 | Estado: design original (D0); implementações parciais D1/D2/D3/D4 abaixo.**
 
 ## 1. Propósito e fronteiras
 
@@ -236,3 +236,29 @@ flowchart TD
 ```
 
 [Perfil D3](../contratos/PERFIL-D3.md) · [Verificação D3](VERIFICACAO-D3.md) · [Portfólio](PORTFOLIO-D3.md).
+
+## Implementação parcial D4
+
+Cliente de workers locais por JSON stdin/stdout, envelope correlacionado ao hash da missão; porta de proposta externa tipada; banco de experiência separado, feedback comprovado e ranking empírico por observações anteriores.
+
+Aprendizado tabular especializado apenas para busca por digest, sem rede neural, generalização ampla, transporte de rede, CAIN real ou escrita em alvos. O programa mantém o ciclo D3 e roda demo D4 com processos reais.
+
+```mermaid
+flowchart TD
+ M[Missão autorizada] --> I[ÍMPETO: DAG e journal]
+ I --> R[Rank de experiência opcional]
+ R -.-> P[Porta de proposta tipada]
+ P -.-> R
+ R --> X[Processo EXEGESE: JSON]
+ X --> C[Comando correlacionado]
+ C --> E[Processo Executor: política local]
+ E --> L[Leitura e recibo independente]
+ L --> I
+ I --> V{Observação comprovada?}
+ V -->|Sim| F[Feedback revalidado em SQLite separado]
+ V -->|Não| A[Incerteza ou busca de alternativa]
+ F --> R
+ A --> I
+```
+
+[Perfil](../contratos/PERFIL-D4.md) · [Evidências](VERIFICACAO-D4.md).

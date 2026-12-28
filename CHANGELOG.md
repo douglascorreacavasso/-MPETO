@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d4.candidate.1 — 28/12/2026
+
+- Cliente de workers locais por JSON stdin/stdout, envelope correlacionado ao hash da missão; porta de proposta externa tipada; banco de experiência separado, feedback comprovado e ranking empírico por observações anteriores.
+- 28 novos testes e 79 regressões funcionais aprovados: 107/107.
+- Envelope D4 versionado, schemas D0 intactos. Candidato sem homologação externa.
+
 ## 0.1.0-d3.candidate.1 — 28/12/2026
 
 - Descoberta de candidato por listagem comprovada, expansão transacional do DAG, busca por SHA-256 esperado, descarte de hipótese incompatível, redução após localizar o alvo e porta local opcional para ordenação de alternativas.
