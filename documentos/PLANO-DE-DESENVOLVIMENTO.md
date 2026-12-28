@@ -82,3 +82,9 @@ D9: política de prioridades baseada também em prazos e estimativas verificáve
 96 testes integrados, 8 novos. Duas missões com prazos 120 e 20 s e estimativa de 5 s/tarefa: a segunda recebe as duas primeiras reservas antes e depois de reabrir o banco. Cancelamento antes da ativação: zero passos; durante serviços: uma reserva, zero recibos; durante despacho: um recibo preservado, demais tarefas canceladas. Reserva interrompida requer recuperação sem reembolso; proprietário expirado exige confirmação explícita, despacho sem confirmação fica uncertain. Worker EXEGESE retorna campo faltante sem recibos; novo objetivo corrigido, gate aprovado, três recibos reais.
 
 D10: avaliação comparativa em holdout entre políticas, previsão de duração baseada em observações verificadas, supervisor de ativação persistente com limites e encerramento controlado; BIM/CAIN real, Windows e CI em laboratório. [Evidências](VERIFICACAO-D9.md), [Word](ARQUITETURA-D9.docx).
+
+## Checkpoint D10
+
+104 testes integrados, oito novos. Uma ativação com limite 2 retomada após reabrir o banco executou exatamente dois ticks; execução direta concorrente recusada. Falha simulada antes do despacho consumiu um tick, recuperação D8 sem reembolso, segundo tick gerou um recibo. Cancelamento fecha ativação sem reabrir. Três recibos reais da mesma capacidade/escopo alimentaram estimativa p75; recaptura não duplicou amostras e outro projeto recebeu fallback. Comparação pareada simples, orçamento 2: política ponderada 1+1 recibos; política por prazo 0+2 e objetivo urgente concluído. Duas novas famílias de critérios recusam falso sucesso. Worker estrito e seleção explícita de seed: três recibos reais.
+
+D11: supervisão local acionada por eventos com política explícita, validação comparativa de maior escala e holdout, medição de tempo fim a fim, integração real BIM/CAIN em laboratório. [Evidências](VERIFICACAO-D10.md), [Word](ARQUITETURA-D10.docx).

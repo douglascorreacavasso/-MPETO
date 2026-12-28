@@ -54,7 +54,12 @@ def snapshot(port,portfolio,missions,reports,policy):
         p={"key":key_for(m),"remaining_tasks_estimate":remaining,"owner_present":bool(control and control[0])}
         if "deadline_seconds" in policy:
             p["deadline_seconds"]=policy["deadline_seconds"][i]
-            p["slack_seconds"]=round(policy["deadline_seconds"][i]-elapsed-remaining*policy["seconds_per_task"],3)
+            seconds=remaining*policy["seconds_per_task"]
+            if policy.get("learned_seconds"):
+                from .duration import estimate_seconds
+                seconds,learned=estimate_seconds(port,m,r["report"],policy["seconds_per_task"])
+                p["learned_tasks"]=learned;p["estimated_seconds"]=seconds
+            p["slack_seconds"]=round(policy["deadline_seconds"][i]-elapsed-seconds,3)
         pending.append(p)
     requested=bool(row and row[1])
     return {"cancel_requested":requested,"missions":pending,

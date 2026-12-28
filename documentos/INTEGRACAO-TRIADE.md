@@ -134,3 +134,9 @@ Carteira com teto de passos reservado por missão, sem controle físico de CPU/R
 Supervisor cooperativo da carteira com cancelamento durável, prazo relativo e folga estimada; recibos e reservas preservados.
 
 ÍMPETO supervisiona o orçamento e pode cancelar cooperativamente; missão com critério incompleto recebe diagnóstico correlacionado pelo EXEGESE, sem alteração da autorização. Correção demanda novo plano e gate. Executor mantém política e adaptador POSIX; a sonda nativa Windows não participa do RPC e permanece isolada. Sem integração BIM/CAIN real. [Perfil D9](../contratos/PERFIL-D9.md).
+
+## D10 — integração
+
+Ativação persistente com cota de ticks, retomada explícita e aprendizado descritivo de duração a partir de recibos verificados.
+
+A sessão ÍMPETO consome ticks duráveis, revalida recibos de seu journal para estimar duração e mantém o orçamento da carteira. EXEGESE devolve alternativas declaradas, compila critérios estáticos e exige escolha quando há ambiguidade. Executor opt-in verifica grants estáticos e critério independentemente, sem dar autoridade ao pedido. Sonda Windows permanece fora do RPC/catálogo. [Perfil D10](../contratos/PERFIL-D10.md).

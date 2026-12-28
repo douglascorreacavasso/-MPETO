@@ -371,3 +371,22 @@ flowchart TD
 ```
 
 [Word](ARQUITETURA-D9.docx), fontes [componentes](diagramas/D9-componentes.dot), [fluxograma](diagramas/D9-fluxo.dot) e [perfil](../contratos/PERFIL-D9.md).
+
+## D10 — mudanças de arquitetura
+
+Ativação persistente com cota de ticks, retomada explícita e aprendizado descritivo de duração a partir de recibos verificados.
+
+```mermaid
+flowchart TD
+ A[Ativação autorizada: ID, teto, quantum] --> B{Sessão aberta e saldo?}
+ B -->|Não| C[Encerrar ou relatar sem despacho]
+ B -->|Sim| D[Capturar recibos revalidados]
+ D --> E[Estimativa por escopo e capacidade]
+ E --> F[Prioridade por folga ou pesos]
+ F --> G[Consumir tick e reservar passos atomicamente]
+ G --> H[Executar quantum e verificar]
+ H --> B
+ G -->|Interrupção| J[Reserva pendente; recuperar antes de retomar]
+```
+
+[Word](ARQUITETURA-D10.docx), fontes [componentes](diagramas/D10-componentes.dot), [fluxograma](diagramas/D10-fluxo.dot) e [perfil](../contratos/PERFIL-D10.md).

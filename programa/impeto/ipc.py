@@ -77,15 +77,28 @@ class LocalWorker:
                 raise ValueError("proposta não correlacionada")
         return data["commands"]
 
-    def diagnose_objective(self,mission,*,list_first=False):
+    def seed_choices(self,mission):
+        if self.service!="exegese" or digest(mission)!=digest(self.mission):raise PermissionError("missão divergente")
+        expected=[i for i,c in enumerate(mission["criteria"],1) if c["predicate_id"]=="files.list.contains_any"]
+        data=self.call("translate",{"mode":"seed_choices"})
+        if (set(data)!={"choices"} or type(data["choices"]) is not list or
+            any(type(i) is not int for i in data["choices"]) or data["choices"]!=expected):
+            raise ValueError("escolhas divergentes")
+        return expected
+
+    def diagnose_objective(self,mission,*,list_first=False,seed_index=None):
         """Diagnóstico correlacionado, informativo; nunca corrige a missão."""
         if self.service!="exegese" or digest(mission)!=digest(self.mission):
             raise PermissionError("serviço ou missão divergente")
         if type(list_first) is not bool:raise ValueError("política inválida")
-        data=self.call("translate",{"mode":"diagnose_objective","list_first":list_first})
+        if seed_index is not None and (type(seed_index) is not int or not list_first or seed_index not in self.seed_choices(mission)):
+            raise ValueError("seed inválido")
+        args={"mode":"diagnose_objective","list_first":list_first}
+        if seed_index is not None:args["seed_index"]=seed_index
+        data=self.call("translate",args)
         codes={"budget_exceeded","list_seed_ambiguous","unsupported_predicate","missing_fields",
                "invalid_fields","unexpected_fields","capability_unavailable"}
-        fields={"path","needle","bytes","min_words","min_lines","min_count"}
+        fields={"path","needle","bytes","min_words","min_lines","min_count","sha256","max_bytes"}
         if (set(data)!={"ready","issues"} or type(data["ready"]) is not bool or type(data["issues"]) is not list
             or data["ready"]!= (not data["issues"]) or len(data["issues"])>4*len(mission["criteria"])+2):
             raise ValueError("diagnóstico inválido")
@@ -104,16 +117,21 @@ class LocalWorker:
             seen.add((idx,code))
         return data
 
-    def preview_objective(self,mission,*,list_first=False):
+    def preview_objective(self,mission,*,list_first=False,seed_index=None):
         """Prévia automaticamente derivada de critérios, sem aprovação/execução."""
         if self.service!="exegese" or digest(mission)!=digest(self.mission):
             raise PermissionError("serviço ou missão divergente")
         if type(list_first) is not bool:raise ValueError("política inválida")
-        data=self.call("translate",{"mode":"objective","list_first":list_first})
+        args={"mode":"objective","list_first":list_first}
+        if seed_index is not None:
+            if type(seed_index) is not int or not list_first or seed_index not in self.seed_choices(mission):raise ValueError("seed inválido")
+            args["seed_index"]=seed_index
+        data=self.call("translate",args)
         cs=data.get("commands")
         if set(data)!={"commands"} or type(cs) is not list or len(cs)!=len(mission["criteria"]):
             raise ValueError("proposta divergente")
         seeds=[f"task-{i:03d}" for i,criterion in enumerate(mission["criteria"],1) if criterion["predicate_id"]=="files.list.contains_any"]
+        if seed_index is not None:seeds=[f"task-{seed_index:03d}"]
         if list_first and len(seeds)!=1:raise ValueError("listagem ambígua")
         for i,c in enumerate(cs,1):
             validate("command",c)

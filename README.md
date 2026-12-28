@@ -1,6 +1,6 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d9.candidate.1 · 28/12/2026  
+**Versão candidata:** 0.1.0-d10.candidate.1 · 28/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
 **Estado:** quinto piloto funcional em Linux, aprendizado especializado e processos separados; não homologado.
 
@@ -9,9 +9,9 @@
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
-- [Arquitetura e diagramas em Word](documentos/ARQUITETURA-D9.docx)
-- [Perfil de execução D9](contratos/PERFIL-D9.md)
-- [Evidência de testes D9](documentos/VERIFICACAO-D9.md)
+- [Arquitetura e diagramas em Word](documentos/ARQUITETURA-D10.docx)
+- [Perfil de execução D10](contratos/PERFIL-D10.md)
+- [Evidência de testes D10](documentos/VERIFICACAO-D10.md)
 - [Perfil de execução D4](contratos/PERFIL-D4.md)
 - [Evidência de testes D4](documentos/VERIFICACAO-D4.md)
 - [Perfil de execução D3](contratos/PERFIL-D3.md)
@@ -83,3 +83,11 @@ Supervisor cooperativo da carteira com cancelamento durável, prazo relativo e f
 96 testes integrados, 8 novos. Duas missões com prazos 120 e 20 s e estimativa de 5 s/tarefa: a segunda recebe as duas primeiras reservas antes e depois de reabrir o banco. Cancelamento antes da ativação: zero passos; durante serviços: uma reserva, zero recibos; durante despacho: um recibo preservado, demais tarefas canceladas. Reserva interrompida requer recuperação sem reembolso; proprietário expirado exige confirmação explícita, despacho sem confirmação fica uncertain. Worker EXEGESE retorna campo faltante sem recibos; novo objetivo corrigido, gate aprovado, três recibos reais.
 
 [Word D9](documentos/ARQUITETURA-D9.docx) · [Perfil D9](contratos/PERFIL-D9.md) · [Evidência D9](documentos/VERIFICACAO-D9.md). Candidato, não homologado.
+
+## Piloto D10
+
+Ativação persistente com cota de ticks, retomada explícita e aprendizado descritivo de duração a partir de recibos verificados.
+
+104 testes integrados, oito novos. Uma ativação com limite 2 retomada após reabrir o banco executou exatamente dois ticks; execução direta concorrente recusada. Falha simulada antes do despacho consumiu um tick, recuperação D8 sem reembolso, segundo tick gerou um recibo. Cancelamento fecha ativação sem reabrir. Três recibos reais da mesma capacidade/escopo alimentaram estimativa p75; recaptura não duplicou amostras e outro projeto recebeu fallback. Comparação pareada simples, orçamento 2: política ponderada 1+1 recibos; política por prazo 0+2 e objetivo urgente concluído. Duas novas famílias de critérios recusam falso sucesso. Worker estrito e seleção explícita de seed: três recibos reais.
+
+[Word D10](documentos/ARQUITETURA-D10.docx) · [Perfil D10](contratos/PERFIL-D10.md) · [Evidência D10](documentos/VERIFICACAO-D10.md). Candidato, não homologado.

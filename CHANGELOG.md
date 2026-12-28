@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d10.candidate.1 — 28/12/2026
+
+- Ativação persistente com cota de ticks, retomada explícita e aprendizado descritivo de duração a partir de recibos verificados.
+- 21 novos testes + 201 regressões: 222/222.
+- Word D10, fontes DOT e perfil D10 versionados; D9 preservado.
+
 ## 0.1.0-d9.candidate.1 — 28/12/2026
 
 - Supervisor cooperativo da carteira com cancelamento durável, prazo relativo e folga estimada; recibos e reservas preservados.

@@ -25,6 +25,10 @@ class Portfolio:
         install(self.db)
         from .supervisor import install as install_supervisor
         install_supervisor(self.db)
+        from .activation import install as install_activation
+        from .duration import install as install_duration
+        install_activation(self.db)
+        install_duration(self.db)
         self.db.commit()
 
     def close(self):self.db.close()
@@ -78,9 +82,20 @@ class Portfolio:
             from .supervisor import snapshot
             sup=snapshot(self,portfolio_id,missions,reports,policy_of(self.db,portfolio_id))
             result["supervision"]=sup
+            from .activation import active,details
+            aid=active(self.db,portfolio_id)
+            if aid is not None:result["active_activation"]=details(self.db,portfolio_id,aid)
             if budget["inflight"] or sup["cancellation_pending"]:result["status"]="paused"
             elif sup["cancel_requested"] and status!="completed":result["status"]="cancelled"
         return result
+
+    def activate(self,portfolio_id,activation_id,services,**options):
+        from .activation import run
+        return run(self,portfolio_id,activation_id,services,**options)
+
+    def close_activation(self,portfolio_id,activation_id,*,approved=False):
+        from .activation import close
+        return close(self,portfolio_id,activation_id,approved=approved)
 
     def cancel(self,portfolio_id,*,approved=False):
         from .supervisor import request_cancel

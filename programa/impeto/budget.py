@@ -9,7 +9,7 @@ from .portfolio import key_for,TERMINAL
 
 def policy_body(policy,count):
     if policy is None:return None
-    if (type(policy) is not dict or set(policy) not in ({"max_steps","weights"},{"max_steps","weights","deadline_seconds","seconds_per_task"})
+    if (type(policy) is not dict or set(policy) not in ({"max_steps","weights"},{"max_steps","weights","deadline_seconds","seconds_per_task"},{"max_steps","weights","deadline_seconds","seconds_per_task","learned_seconds"})
         or type(policy["max_steps"]) is not int or not 1<=policy["max_steps"]<=8192
         or type(policy["weights"]) is not list or len(policy["weights"])!=count
         or any(type(w) is not int or not 1<=w<=8 for w in policy["weights"])):
@@ -19,6 +19,7 @@ def policy_body(policy,count):
         if (type(ds) is not list or len(ds)!=count or any(type(v) is not int or not 1<=v<=604800 for v in ds)
             or type(policy["seconds_per_task"]) is not int or not 1<=policy["seconds_per_task"]<=60):
             raise ValueError("prazos ou estimativa inválidos")
+    if "learned_seconds" in policy and type(policy["learned_seconds"]) is not bool:raise ValueError("aprendizado inválido")
     return canonical(policy)
 
 def install(db):
@@ -56,13 +57,16 @@ def recover(port,portfolio,reservation_id,confirmed_stopped):
         if control and control[0] and control[1]>time.time():raise LeaseBusy("lease da missão ainda ativa")
         port.db.execute("UPDATE reservations SET state='abandoned' WHERE id=?",(reservation_id,))
 
-def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for):
+def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for,activation_id=None):
     from .supervisor import begin,cancelled,reconcile,estimate
+    from .activation import guard,remaining as activation_remaining,consume
+    from .duration import capture,estimate_seconds
     db=port.db
     if cancelled(db,portfolio):return reconcile(port,portfolio)
     with db:
         db.execute("BEGIN IMMEDIATE")
         missions,_,started,_=port._read(portfolio)
+        guard(db,portfolio,activation_id)
         if budget_report(db,portfolio,missions)["inflight"]:raise LeaseBusy("reserva pendente: reconciliar antes de retomar")
         if started and not resume:raise PermissionError("retomada de carteira exige autorização")
         if not started and not resume and any(port.impeto.db.execute("SELECT started FROM missions WHERE id=?",(key_for(m),)).fetchone()[0] is not None for m in missions):
@@ -76,6 +80,8 @@ def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for):
             db.execute("BEGIN IMMEDIATE")
             missions,cursor,_,_=port._read(portfolio)
             if cancelled(db,portfolio):break
+            guard(db,portfolio,activation_id)
+            if not activation_remaining(db,portfolio,activation_id):break
             b=budget_report(db,portfolio,missions)
             if b["inflight"]:raise LeaseBusy("outra reserva pendente")
             if b["exhausted"]:break
@@ -84,14 +90,19 @@ def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for):
             if not pending:break
             # Serviço virtual ponderado; desempate round-robin. Frações exatas.
             policy=policy_of(db,portfolio)
+            if policy.get("learned_seconds"):
+                for mission in missions:capture(db,port.impeto,mission)
             def rank(i):
                 weighted=(Fraction(b["allocations"][i]["reserved_steps"]+1,b["allocations"][i]["weight"]),(i-cursor)%len(missions))
                 if "deadline_seconds" not in policy:return weighted
                 remaining=estimate(port,missions[i],port.impeto.report(key_for(missions[i])))
                 # Tempo decorrido é comum a todas as missões; menor folga primeiro.
-                return (policy["deadline_seconds"][i]-remaining*policy["seconds_per_task"],*weighted)
+                seconds=(estimate_seconds(port,missions[i],port.impeto.report(key_for(missions[i])),policy["seconds_per_task"])[0]
+                         if policy.get("learned_seconds") else remaining*policy["seconds_per_task"])
+                return (policy["deadline_seconds"][i]-seconds,*weighted)
             idx=min(pending,key=rank)
             m=missions[idx];k=key_for(m);steps=min(quantum,b["remaining_steps"])
+            consume(db,portfolio,activation_id)
             rid=db.execute("INSERT INTO reservations(portfolio,mission,steps,state) VALUES(?,?,?,'reserved')",(portfolio,k,steps)).lastrowid
             db.execute("UPDATE portfolios SET cursor=?,ticks=ticks+1 WHERE id=?",((idx+1)%len(missions),portfolio))
         # Uma falha inesperada deixa a reserva pendente, sem possibilidade de reembolso.
@@ -120,4 +131,5 @@ def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for):
             if db.execute("UPDATE reservations SET state='settled' WHERE id=? AND state='reserved'",(rid,)).rowcount!=1:
                 raise LeaseBusy("reserva substituída")
             db.execute("DELETE FROM deferred WHERE portfolio=? AND mission=?",(portfolio,k))
+            if policy_of(db,portfolio).get("learned_seconds"):capture(db,port.impeto,m)
     return reconcile(port,portfolio) if cancelled(db,portfolio) else port.report(portfolio)

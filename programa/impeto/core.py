@@ -31,6 +31,12 @@ def plan(mission, *, dependencies=None, priorities=None):
             instruction, cap = "listar arquivos", "files.list"
         elif pred == "files.sha256.verified" and set(args) == {"path"} and isinstance(args["path"], str) and NAME.fullmatch(args["path"]):
             instruction, cap = "calcular sha256 de " + args["path"], "files.sha256"
+        elif (pred=="files.sha256.equals" and set(args)=={"path","sha256"} and isinstance(args["path"],str)
+              and NAME.fullmatch(args["path"]) and isinstance(args["sha256"],str) and re.fullmatch("[a-f0-9]{64}",args["sha256"])):
+            instruction,cap="calcular sha256 de "+args["path"],"files.sha256"
+        elif (pred=="files.stat.size_at_most" and set(args)=={"path","max_bytes"} and isinstance(args["path"],str)
+              and NAME.fullmatch(args["path"]) and type(args["max_bytes"]) is int and 0<=args["max_bytes"]<=1048576):
+            instruction,cap="verificar tamanho de "+args["path"],"files.stat"
         elif (pred == "files.stat.size_is" and set(args) == {"path", "bytes"} and
               isinstance(args["path"], str) and NAME.fullmatch(args["path"]) and
               type(args["bytes"]) is int and 0 <= args["bytes"] <= 1048576):
@@ -132,7 +138,7 @@ def verified(cmd, receipt, evidence, task):
                 args["min_count"] <= len(items) <= cmd["inputs"]["max_entries"])
     if task["capability"] == "files.stat":
         return (set(evidence) == {"path", "bytes"} and evidence["path"] == args["path"]
-                and type(evidence["bytes"]) is int and evidence["bytes"] == args["bytes"])
+                and type(evidence["bytes"]) is int and (0<=evidence["bytes"]<=args["max_bytes"] if task["criterion"]["predicate_id"]=="files.stat.size_at_most" else evidence["bytes"] == args["bytes"]))
     if task["capability"]=="files.text_count":
         return (set(evidence)=={"path","matches","bytes","sha256"} and evidence["path"]==args["path"]
                 and type(evidence["matches"]) is int and type(evidence["bytes"]) is int
@@ -156,7 +162,8 @@ def verified(cmd, receipt, evidence, task):
                 and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
     return (set(evidence) == {"path", "sha256", "bytes"} and evidence["path"] == args["path"] and
             isinstance(evidence["sha256"], str) and bool(re.fullmatch("[a-f0-9]{64}", evidence["sha256"])) and
-            type(evidence["bytes"]) is int and 0 <= evidence["bytes"] <= 1048576)
+            type(evidence["bytes"]) is int and 0 <= evidence["bytes"] <= 1048576
+            and (task["criterion"]["predicate_id"]!="files.sha256.equals" or evidence["sha256"]==args["sha256"]))
 
 def _normalize(body):
     t = json.loads(body)
