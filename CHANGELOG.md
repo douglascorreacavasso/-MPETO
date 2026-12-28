@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d5.candidate.1 — 28/12/2026
+
+- Descoberta dinâmica de arquivo por ocorrência literal mínima, expansão de tarefas e experiência D4 reutilizada por objetivo textual separado. Hash anterior preservado; zero ocorrências é observação negativa, não falha de execução.
+- 16 novos testes e 107 regressões: 123/123.
+- Arquitetura Word com desenhos visuais passa a ser entregável obrigatório por versão.
+
 ## 0.1.0-d4.candidate.1 — 28/12/2026
 
 - Cliente de workers locais por JSON stdin/stdout, envelope correlacionado ao hash da missão; porta de proposta externa tipada; banco de experiência separado, feedback comprovado e ranking empírico por observações anteriores.

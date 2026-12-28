@@ -1,6 +1,6 @@
 # ÍMPETO — Arquitetura de software e especificação funcional
 
-**Design v0.1.0-draft.1 | 28/12/2026 | Estado: design original (D0); implementações parciais D1/D2/D3/D4 abaixo.**
+**Design v0.1.0-draft.1 | 28/12/2026 | Estado: design original (D0); implementações parciais D1/D2/D3/D4/D5 abaixo.**
 
 ## 1. Propósito e fronteiras
 
@@ -262,3 +262,26 @@ flowchart TD
 ```
 
 [Perfil](../contratos/PERFIL-D4.md) · [Evidências](VERIFICACAO-D4.md).
+
+## Implementação parcial D5
+
+Descoberta dinâmica de arquivo por ocorrência literal mínima, expansão de tarefas e experiência D4 reutilizada por objetivo textual separado. Hash anterior preservado; zero ocorrências é observação negativa, não falha de execução.
+
+Busca em raiz autorizada, sem recursão; experiência tabular, sem modelo neural ou proposta CAIN real.
+
+```mermaid
+flowchart TD
+ A[Missão autorizada] --> I[ÍMPETO descobre e prioriza]
+ I --> X[EXEGESE interpreta]
+ X --> C{Ambíguo?}
+ C -->|Sim| H[Alias ensinado e revalidado ou esclarecimento]
+ C -->|Não| E[Comando tipado]
+ H --> E
+ E --> V[Executor política local e evidência]
+ V --> T[Telemetria de capacidade]
+ V --> R[Recibo para ÍMPETO]
+ R --> L[Feedback por objetivo verificado]
+ L --> I
+```
+
+[Documento Word com diagramas](ARQUITETURA-D5.docx) · [Perfil](../contratos/PERFIL-D5.md) · [Prova](VERIFICACAO-D5.md). A cada revisão de arquitetura, atualizar os fluxogramas e desenhos visuais no Word, não somente texto Mermaid.

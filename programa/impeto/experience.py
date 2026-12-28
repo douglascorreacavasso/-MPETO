@@ -3,7 +3,7 @@ import json
 import sqlite3
 from fractions import Fraction
 from .core import command_matches,verified
-from .discovery import search_spec
+from .discovery import search_spec,matches
 from .protocolo import canonical,digest,validate
 from .wire import check,proposal_request,proposal_response,accepted_ranking
 
@@ -43,14 +43,14 @@ class ExperienceBook:
             for tid,body,receipt,command,evidence in rows:
                 try:
                     t,r,c,e=map(json.loads,(body,receipt,command,evidence))
-                    if (c["task_id"]!=tid or c["capability"]!="files.sha256" or
+                    if (c["task_id"]!=tid or c["capability"]!=spec["capability"] or
                         not command_matches(mission,t,c) or not verified(c,r,e,t)):
                         continue
                     value=check({"schema_version":"1.0.0","kind":"experience.feedback",
                                  "partition_sha256":partition(mission),"mission_key":key,"task_id":tid,
-                                 "goal_sha256":spec["sha256"],"candidate_sha256":digest(e["path"]),
+                                 "goal_sha256":spec["goal_sha256"],"candidate_sha256":digest(e["path"]),
                                  "command_sha256":digest(c),"evidence_sha256":digest(e),
-                                 "matched":e["sha256"]==spec["sha256"]})
+                                 "matched":matches(spec,e)})
                 except Exception:
                     continue
                 serialized=canonical(value)
@@ -65,12 +65,12 @@ class ExperienceBook:
 
     def stats(self,mission,candidates):
         spec=search_spec(mission)
-        if spec is None:raise ValueError("experiência D4 somente para busca de digest")
+        if spec is None:raise ValueError("experiência somente para metas de busca")
         context=partition(mission)
         out={}
         for n in candidates:
             total,hits=self.db.execute("SELECT count(*),coalesce(sum(matched),0) FROM feedback WHERE partition=? AND goal=? AND candidate=?",
-                (context,spec["sha256"],digest(n))).fetchone()
+                (context,spec["goal_sha256"],digest(n))).fetchone()
             out[n]=(total,hits)
         return out
 
@@ -78,7 +78,7 @@ class ExperienceBook:
         """Prioridade empírica; fornecedor opcional recebe apenas envelope de proposta."""
         spec=search_spec(mission)
         if spec is None:raise ValueError("meta não suportada")
-        q=proposal_request(mission,spec["sha256"],candidates)
+        q=proposal_request(mission,spec["goal_sha256"],candidates)
         stats=self.stats(mission,q["candidates"])
         if any(total for total,_ in stats.values()):
             # Suavização de Laplace (hit+1)/(observações+2); ordem lexical nos empates.

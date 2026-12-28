@@ -54,3 +54,7 @@ Planejamento dinâmico limitado à busca de um digest em raiz autorizada. Replan
 ## Checkpoint D4 — candidato local
 
 Aprendizado tabular especializado apenas para busca por digest, sem rede neural, generalização ampla, transporte de rede, CAIN real ou escrita em alvos. O programa mantém o ciclo D3 e roda demo D4 com processos reais. [Evidências](VERIFICACAO-D4.md). Próximo corte: conector real do portfólio com autorização/configuração explícita, ampliar classes de missões e exploração, testar classificação de erros de interpretação e aprendizagem independente. Preparar adaptador Windows em ambiente apropriado e homologar antes de declarar suporte.
+
+## Checkpoint D5
+
+Busca em raiz autorizada, sem recursão; experiência tabular, sem modelo neural ou proposta CAIN real. [Evidências](VERIFICACAO-D5.md). Próxima rodada: preparar conector de propostas real do portfólio, mais metas verificáveis, adaptador Windows em ambiente apropriado. Gate documental: documento de Word com diagramas desenhados e conferidos em cada versão de arquitetura, junto do README e Markdown técnico.

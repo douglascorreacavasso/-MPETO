@@ -1,14 +1,17 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d4.candidate.1 · 28/12/2026  
+**Versão candidata:** 0.1.0-d5.candidate.1 · 28/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
-**Estado:** quarto piloto funcional local com processos separados, somente leitura, não homologado.
+**Estado:** quinto piloto funcional em Linux, aprendizado especializado e processos separados; não homologado.
 
 ÍMPETO mantém uma missão autorizada ativa, identifica lacunas e tarefas necessárias, escolhe o próximo passo viável e acompanha a conclusão com evidência, utilizando outros programas em vez de refazer suas especialidades. Não é o Gerente, o EXEGESE, o Executor ou o CAIN.
 
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
+- [Arquitetura e diagramas em Word](documentos/ARQUITETURA-D5.docx)
+- [Perfil de execução D5](contratos/PERFIL-D5.md)
+- [Evidência de testes D5](documentos/VERIFICACAO-D5.md)
 - [Perfil de execução D4](contratos/PERFIL-D4.md)
 - [Evidência de testes D4](documentos/VERIFICACAO-D4.md)
 - [Perfil de execução D3](contratos/PERFIL-D3.md)
@@ -48,3 +51,9 @@ Planejamento dinâmico limitado à busca de um digest em raiz autorizada. Replan
 Cliente de workers locais por JSON stdin/stdout, envelope correlacionado ao hash da missão; porta de proposta externa tipada; banco de experiência separado, feedback comprovado e ranking empírico por observações anteriores.
 
 Aprendizado tabular especializado apenas para busca por digest, sem rede neural, generalização ampla, transporte de rede, CAIN real ou escrita em alvos. O programa mantém o ciclo D3 e roda demo D4 com processos reais.
+
+## Piloto D5
+
+Descoberta dinâmica de arquivo por ocorrência literal mínima, expansão de tarefas e experiência D4 reutilizada por objetivo textual separado. Hash anterior preservado; zero ocorrências é observação negativa, não falha de execução.
+
+Busca em raiz autorizada, sem recursão; experiência tabular, sem modelo neural ou proposta CAIN real.

@@ -2,27 +2,48 @@
 import json
 import re
 import time
-from .protocolo import canonical
+from .protocolo import canonical,digest
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\Z")
 SEED = "task-001"
 SEARCH = "files.locate_sha256"
+TEXT_SEARCH = "files.locate_text"
 
 def search_spec(mission):
-    criteria = mission["criteria"]
-    located = [c for c in criteria if c["predicate_id"] == SEARCH]
-    if not located:
-        return None
-    if len(criteria) != 1:
-        raise ValueError("busca dinâmica D3 exige um único critério")
-    args = located[0]["arguments"]
-    if (set(args) != {"sha256","max_candidates"} or not isinstance(args["sha256"], str) or
-        not re.fullmatch("[a-f0-9]{64}", args["sha256"]) or type(args["max_candidates"]) is not int or
-        not 1 <= args["max_candidates"] <= 49 or 1+args["max_candidates"] > mission["budget"]["max_tasks"]):
-        raise ValueError("digest ou limite de candidatos inválido / orçamento insuficiente")
-    if not {"files.list", "files.sha256"} <= set(mission["allowed_capabilities"]) or "read_only" not in mission["allowed_effects"]:
-        raise PermissionError("busca exige listagem e SHA-256 autorizados")
-    return args
+    criteria=mission["criteria"]
+    located=[c for c in criteria if c["predicate_id"] in (SEARCH,TEXT_SEARCH)]
+    if not located:return None
+    if len(criteria)!=1:raise ValueError("busca dinâmica exige um único critério")
+    pred=located[0]["predicate_id"];a=located[0]["arguments"]
+    if (type(a.get("max_candidates")) is not int or not 1<=a["max_candidates"]<=49
+        or 1+a["max_candidates"]>mission["budget"]["max_tasks"]):
+        raise ValueError("limite de candidatos inválido / orçamento insuficiente")
+    if pred==SEARCH:
+        if set(a)!={"sha256","max_candidates"} or not isinstance(a["sha256"],str) or not re.fullmatch("[a-f0-9]{64}",a["sha256"]):
+            raise ValueError("digest inválido")
+        capability="files.sha256";goal=a["sha256"]
+    else:
+        if (set(a)!={"needle","min_count","max_candidates"} or not isinstance(a["needle"],str)
+            or not 1<=len(a["needle"])<=80 or not a["needle"].isprintable() or '"' in a["needle"]
+            or not a["needle"].strip() or type(a["min_count"]) is not int or not 1<=a["min_count"]<=1048576):
+            raise ValueError("critério textual inválido")
+        capability="files.text_count";goal=digest([pred,a["needle"],a["min_count"]])
+    if not {"files.list",capability}<=set(mission["allowed_capabilities"]) or "read_only" not in mission["allowed_effects"]:
+        raise PermissionError("busca exige listagem e capacidade autorizada")
+    return {**a,"capability":capability,"goal_sha256":goal}
+
+def matches(spec,evidence):
+    return (evidence.get("sha256")==spec["sha256"] if spec["capability"]=="files.sha256"
+            else type(evidence.get("matches")) is int and evidence["matches"]>=spec["min_count"])
+
+def candidate_task(spec,tid,name):
+    if spec["capability"]=="files.sha256":
+        instruction="calcular sha256 de "+name
+        criterion={"predicate_id":"files.sha256.verified","arguments":{"path":name}}
+    else:
+        instruction='contar ocorrências de "'+spec["needle"]+'" em '+name
+        criterion={"predicate_id":"files.text_count.observed","arguments":{"path":name,"needle":spec["needle"],"min_count":0}}
+    return {"id":tid,"instruction":instruction,"capability":spec["capability"],"criterion":criterion,"depends_on":[SEED],"priority":0}
 
 def discovery_seed():
     return {"predicate_id":"files.list.contains_any","arguments":{"min_count":1}}
@@ -66,9 +87,7 @@ def expand(impeto, key, token, mission, end, proposer=None):
                 return
             for i,name in enumerate(selected,2):
                 tid = f"task-{i:03d}"
-                task = {"id":tid,"instruction":"calcular sha256 de "+name,"capability":"files.sha256",
-                        "criterion":{"predicate_id":"files.sha256.verified","arguments":{"path":name}},
-                        "depends_on":[SEED],"priority":0}
+                task = candidate_task(spec,tid,name)
                 db.execute("INSERT INTO tasks VALUES(?,?,?,'pending',NULL)",(key,tid,canonical(task)))
                 db.execute("INSERT INTO journal (mission,task) VALUES(?,?)",(key,tid))
             db.execute("""UPDATE discovery SET phase=?,eligible=?,selected=?,proposal=?
@@ -82,7 +101,7 @@ def expand(impeto, key, token, mission, end, proposer=None):
     rows = db.execute("""SELECT t.id,t.state,j.evidence FROM tasks t JOIN journal j
              ON t.mission=j.mission AND t.id=j.task WHERE t.mission=? AND t.id<>? ORDER BY t.id""",(key,SEED)).fetchall()
     found = next(((tid,json.loads(ev)["path"]) for tid,state,ev in rows
-                  if state=="succeeded" and ev and json.loads(ev).get("sha256")==spec["sha256"]),None)
+                  if state=="succeeded" and ev and matches(spec,json.loads(ev))),None)
     if found:
         with db:
             impeto._fence(key,token)
