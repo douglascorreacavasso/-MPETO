@@ -35,7 +35,7 @@ def consume(db,portfolio,aid):
         WHERE portfolio=? AND id=? AND state='open' AND consumed<tick_limit""",(portfolio,aid)).rowcount!=1:
         raise LeaseBusy("ativação sem saldo ou substituída")
 
-def run(port,portfolio,aid,services,*,approved=False,resume=False,tick_limit=256,quantum=1,chunk_ticks=256,replan_for=None):
+def run(port,portfolio,aid,services,*,approved=False,resume=False,tick_limit=256,quantum=1,chunk_ticks=256,replan_for=None,_event_rule=None):
     from .budget import policy_of,budget_report,run as run_budget
     if approved is not True:raise PermissionError("ativação exige autorização")
     if (not isinstance(aid,str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}",aid)
@@ -47,6 +47,12 @@ def run(port,portfolio,aid,services,*,approved=False,resume=False,tick_limit=256
     with db:
         db.execute("BEGIN IMMEDIATE")
         missions,_,_,_=port._read(portfolio)
+        if aid.startswith("evt-"):
+            if _event_rule is None:raise PermissionError("prefixo reservado ao broker de eventos")
+            row=db.execute("""SELECT r.enabled FROM local_events e JOIN event_rules r ON r.id=e.rule
+                WHERE e.rule=? AND r.portfolio=? AND e.activation=? AND e.state='running'""",(_event_rule,portfolio,aid)).fetchone()
+            if not row or not row[0]:raise PermissionError("evento não autorizado ou revogado")
+        elif _event_rule is not None:raise PermissionError("ID de ativação não é de evento")
         if policy_of(db,portfolio) is None:raise ValueError("ativação exige orçamento D8")
         r=db.execute("SELECT tick_limit,quantum,state FROM activations WHERE portfolio=? AND id=?",(portfolio,aid)).fetchone()
         if r is None:

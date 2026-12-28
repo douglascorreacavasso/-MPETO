@@ -88,3 +88,15 @@ D10: avaliação comparativa em holdout entre políticas, previsão de duração
 104 testes integrados, oito novos. Uma ativação com limite 2 retomada após reabrir o banco executou exatamente dois ticks; execução direta concorrente recusada. Falha simulada antes do despacho consumiu um tick, recuperação D8 sem reembolso, segundo tick gerou um recibo. Cancelamento fecha ativação sem reabrir. Três recibos reais da mesma capacidade/escopo alimentaram estimativa p75; recaptura não duplicou amostras e outro projeto recebeu fallback. Comparação pareada simples, orçamento 2: política ponderada 1+1 recibos; política por prazo 0+2 e objetivo urgente concluído. Duas novas famílias de critérios recusam falso sucesso. Worker estrito e seleção explícita de seed: três recibos reais.
 
 D11: supervisão local acionada por eventos com política explícita, validação comparativa de maior escala e holdout, medição de tempo fim a fim, integração real BIM/CAIN em laboratório. [Evidências](VERIFICACAO-D10.md), [Word](ARQUITETURA-D10.docx).
+
+## D11 concluída no candidato
+
+113 testes integrados, nove novos. Deduplicação, relógio futuro, cota, origem, retomada, revogação e cancelamento verificados. Ensaio pareado: três ticks e três recibos tanto por evento como manual; uma regra e um sinal para três polls, versus três chamadas autorizadas.
+
+246 testes unitários e de integração aprovados (64 EXEGESE, 69 Executor, 113 ÍMPETO); 24 novos e 222 regressões. Três verificações D0 adicionais de formato (3 schemas, 3 fixtures, 7 negativos, 3 hashes e correlação de IDs por repositório). Laboratório Linux/POSIX; sem CI remota.
+
+### D12 proposta
+
+Serviço local opt-in, ciclo de vida e parada, recorrência limitada e medição longitudinal. Integrar BIM/CAIN reais apenas com autorização e ambiente apropriado.
+
+**Não homologado:** Não há daemon: poll é chamado pelo hospedeiro. Fonte é rótulo local, não autenticação. Revogação não interrompe chunk admitido. Relógio local pode variar; comparação não é benchmark.

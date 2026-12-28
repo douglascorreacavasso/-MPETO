@@ -267,6 +267,20 @@ class Impeto:
                     for c,s,h in self.db.execute("SELECT cursor,source,ranking_hash FROM discovery_replans WHERE mission=? ORDER BY cursor",(key,))]
         return out
 
+    def reference_evidence(self,mission,task_id):
+        """Entrega apenas observação de listagem estática já verificada no journal local."""
+        validate("mission",mission)
+        key=digest([mission["scope"],mission["mission_id"]])
+        row=self.db.execute("""SELECT t.body,t.receipt,j.command,j.evidence,m.body FROM tasks t
+            JOIN journal j ON t.mission=j.mission AND t.id=j.task JOIN missions m ON m.id=t.mission
+            WHERE t.mission=? AND t.id=? AND t.state='succeeded'""",(key,task_id)).fetchone()
+        if row is None or row[4]!=canonical(mission):raise PermissionError("sem evidência verificada desta missão")
+        task=_normalize(row[0]);receipt,command,evidence=map(json.loads,row[1:4])
+        if (task["capability"]!="files.list" or task["criterion"]["predicate_id"]!="files.list.contains_any"
+            or search_spec(mission) is not None or not command_matches(mission,task,command) or not verified(command,receipt,evidence,task)):
+            raise PermissionError("listagem não comprovada")
+        return {"command":command,"receipt":receipt,"evidence":evidence}
+
     def cancel(self, key):
         """Solicita cancelamento durável; não interrompe I/O em curso."""
         with self.db:

@@ -390,3 +390,15 @@ flowchart TD
 ```
 
 [Word](ARQUITETURA-D10.docx), fontes [componentes](diagramas/D10-componentes.dot), [fluxograma](diagramas/D10-fluxo.dot) e [perfil](../contratos/PERFIL-D10.md).
+
+## D11 — Ativação por sinais locais e relógio autorizado
+
+ÍMPETO passa a admitir eventos de uma regra pré-autorizada sem pedir nova aprovação a cada poll. A carteira, os limites e as decisões de execução continuam persistentes e auditáveis.
+
+A regra fixa carteira, origem e cotas. Sinal duplicado não cria sessão; relógio libera uma vez. Claim persistente antecede a ativação D10; cada poll processa um chunk e a retomada mantém os limites D8.
+
+SQLite conserva regras, eventos, sessões e reservas. Revogar bloqueia admissões; cancelar a carteira usa D9. Timestamps medem fila e duração observada, sem garantia de prazo. O prefixo evt- é reservado ao broker.
+
+**Limites:** Não há daemon: poll é chamado pelo hospedeiro. Fonte é rótulo local, não autenticação. Revogação não interrompe chunk admitido. Relógio local pode variar; comparação não é benchmark.
+
+[Word D11 com diagramas](ARQUITETURA-D11.docx) · [Componentes DOT](diagramas/D11-componentes.dot) · [Fluxograma DOT](diagramas/D11-fluxo.dot) · [Perfil](../contratos/PERFIL-D11.md)

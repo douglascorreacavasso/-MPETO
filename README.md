@@ -1,6 +1,6 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d10.candidate.1 · 28/12/2026  
+**Versão candidata:** 0.1.0-d11.candidate.1 · 28/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
 **Estado:** quinto piloto funcional em Linux, aprendizado especializado e processos separados; não homologado.
 
@@ -9,7 +9,10 @@
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
-- [Arquitetura e diagramas em Word](documentos/ARQUITETURA-D10.docx)
+- [Arquitetura e diagramas em Word D11](documentos/ARQUITETURA-D11.docx)
+- [Perfil D11](contratos/PERFIL-D11.md)
+- [Evidências D11](documentos/VERIFICACAO-D11.md)
+- [Arquitetura D10 (histórico)](documentos/ARQUITETURA-D10.docx)
 - [Perfil de execução D10](contratos/PERFIL-D10.md)
 - [Evidência de testes D10](documentos/VERIFICACAO-D10.md)
 - [Perfil de execução D4](contratos/PERFIL-D4.md)
@@ -91,3 +94,11 @@ Ativação persistente com cota de ticks, retomada explícita e aprendizado desc
 104 testes integrados, oito novos. Uma ativação com limite 2 retomada após reabrir o banco executou exatamente dois ticks; execução direta concorrente recusada. Falha simulada antes do despacho consumiu um tick, recuperação D8 sem reembolso, segundo tick gerou um recibo. Cancelamento fecha ativação sem reabrir. Três recibos reais da mesma capacidade/escopo alimentaram estimativa p75; recaptura não duplicou amostras e outro projeto recebeu fallback. Comparação pareada simples, orçamento 2: política ponderada 1+1 recibos; política por prazo 0+2 e objetivo urgente concluído. Duas novas famílias de critérios recusam falso sucesso. Worker estrito e seleção explícita de seed: três recibos reais.
 
 [Word D10](documentos/ARQUITETURA-D10.docx) · [Perfil D10](contratos/PERFIL-D10.md) · [Evidência D10](documentos/VERIFICACAO-D10.md). Candidato, não homologado.
+
+## D11 — Ativação por sinais locais e relógio autorizado
+
+ÍMPETO passa a admitir eventos de uma regra pré-autorizada sem pedir nova aprovação a cada poll. A carteira, os limites e as decisões de execução continuam persistentes e auditáveis.
+
+113 testes integrados, nove novos. Deduplicação, relógio futuro, cota, origem, retomada, revogação e cancelamento verificados. Ensaio pareado: três ticks e três recibos tanto por evento como manual; uma regra e um sinal para três polls, versus três chamadas autorizadas. 246 testes unitários e de integração aprovados (64 EXEGESE, 69 Executor, 113 ÍMPETO); 24 novos e 222 regressões. Três verificações D0 adicionais de formato (3 schemas, 3 fixtures, 7 negativos, 3 hashes e correlação de IDs por repositório). Laboratório Linux/POSIX; sem CI remota.
+
+**Limites:** Não há daemon: poll é chamado pelo hospedeiro. Fonte é rótulo local, não autenticação. Revogação não interrompe chunk admitido. Relógio local pode variar; comparação não é benchmark.

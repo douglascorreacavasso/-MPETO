@@ -77,6 +77,24 @@ class LocalWorker:
                 raise ValueError("proposta não correlacionada")
         return data["commands"]
 
+    def resolve_reference(self,mission,impeto,task_id,query):
+        """Consulta de referência informativa, vinculada ao journal local confiável."""
+        import re
+        from .core import NAME
+        if self.service!="exegese" or digest(mission)!=digest(self.mission):raise PermissionError("missão divergente")
+        if (type(query) is not dict or set(query)!={"mode","value"} or query["mode"] not in ("exact","prefix")
+            or not isinstance(query["value"],str) or not NAME.fullmatch(query["value"])):
+            raise ValueError("consulta inválida")
+        proof=impeto.reference_evidence(mission,task_id)
+        data=self.call("translate",{"mode":"resolve_reference",**proof,"query":query})
+        value=query["value"].casefold()
+        expected=[x for x in proof["evidence"]["entries"] if NAME.fullmatch(x) and
+                  (x.casefold()==value if query["mode"]=="exact" else x.casefold().startswith(value))]
+        status="unique" if len(expected)==1 else "ambiguous" if expected else "missing"
+        if data!={"status":status,"candidates":expected,"evidence_sha256":digest(proof["evidence"])}:
+            raise ValueError("referência divergente da evidência")
+        return data
+
     def seed_choices(self,mission):
         if self.service!="exegese" or digest(mission)!=digest(self.mission):raise PermissionError("missão divergente")
         expected=[i for i,c in enumerate(mission["criteria"],1) if c["predicate_id"]=="files.list.contains_any"]
