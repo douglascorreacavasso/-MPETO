@@ -1,6 +1,6 @@
 # ÍMPETO — roadmap, laboratório e testes
 
-Estado: planejamento; nenhuma bateria operacional executada nesta revisão.
+Estado: roadmap histórico D0; checkpoints D1 e D2 ao final (candidatos testados localmente).
 
 | Rodada | Entrega proposta | Gate |
 |---|---|---|
@@ -42,3 +42,7 @@ Contrato, testes unitários/integração/e2e e negativos aprovados; zero ação 
 ## Checkpoint D1 — candidato local
 
 R1 parcial (fila finita e estado); R2 parcial (checkpoint/retomada manual); R3 parcial (integração local direta). DAG, lease distribuído, cancelamento, múltiplos nós e BIM ainda pendentes. Evidência: [VERIFICACAO-D1.md](VERIFICACAO-D1.md). Próxima rodada: DAG/lease/reconciliação, gramática tipada mais ampla e adaptador Windows em laboratório autorizado, sem afirmar suporte antes da prova.
+
+## Checkpoint D2 — candidato local
+
+R1: DAG e prioridade implementados no piloto; R2: lease local, reconciliação em duas fronteiras de processo, cancelamento e orçamento parcial; R3: execução read-only integrada. Ainda falta lease distribuído, relógio monotônico persistente, alteração dinâmica de DAG, falhas em todas as fronteiras, replanejamento por CAIN/MÉTIS, e integração BIM/Gerente. [Evidência D2](VERIFICACAO-D2.md). Próximo corte: ampliar descoberta de tarefas e capacidades, ensaios com alternativas autorizadas e interfaces independentes para BIM e CAIN. Preparar e validar adaptador Windows em ambiente físico apropriado antes de afirmar suporte.

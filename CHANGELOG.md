@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d2.candidate.1 — 28/12/2026
+
+- DAG finito validado antes do despacho; opções de prioridade e dependências persistidas, lease SQLite local, journal antes do envio, cancelamento cooperativo e recuperação de recibo ou tentativa limitada.
+- 28 novos testes e 24 regressões D1 aprovados, 52/52; regressão contratual D0 preservada.
+- Perfil D2 e evidências; candidato sem homologação externa.
+
 ## 0.1.0-d1.candidate.1 — 28/12/2026
 
 - Planejador determinístico converte critérios conhecidos em tarefas independentes, persiste fila, dispara em ordem e valida recibo e critério antes da conclusão.

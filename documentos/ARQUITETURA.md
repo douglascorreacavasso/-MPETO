@@ -1,6 +1,6 @@
 # ÍMPETO — Arquitetura de software e especificação funcional
 
-**Design v0.1.0-draft.1 | 28/12/2026 | Estado: proposto.**
+**Design v0.1.0-draft.1 | 28/12/2026 | Estado: design original (D0); implementações parciais D1/D2 abaixo.**
 
 ## 1. Propósito e fronteiras
 
@@ -180,3 +180,32 @@ flowchart TD
 ```
 
 Cada módulo grava SQLite próprio, sem fusão; callbacks locais e sem transporte externo autenticado.
+
+## Implementação parcial D2
+
+DAG finito validado antes do despacho; opções de prioridade e dependências persistidas, lease SQLite local, journal antes do envio, cancelamento cooperativo e recuperação de recibo ou tentativa limitada.
+
+R1: DAG e prioridade implementados no piloto; R2: lease local, reconciliação em duas fronteiras de processo, cancelamento e orçamento parcial; R3: execução read-only integrada. Ainda falta lease distribuído, relógio monotônico persistente, alteração dinâmica de DAG, falhas em todas as fronteiras, replanejamento por CAIN/MÉTIS, e integração BIM/Gerente.
+
+```mermaid
+flowchart TD
+ A[Missão autorizada e critérios] --> B[ÍMPETO gera DAG e valida ciclos]
+ B --> C[Lease e fila de tarefas prontas]
+ C --> D[EXEGESE: interseção de catálogo e comando tipado]
+ D --> E[Journal registra comando e tentativa]
+ E --> F[Executor: política e predecessores]
+ F --> G[Observação read-only e recibo SQLite]
+ G --> H{Recibo recebido?}
+ H -->|Sim| I[ÍMPETO verifica critério e evidência]
+ H -->|Não| J[Consulta por chave e hash]
+ J -->|Encontrado| I
+ J -->|Ausente e orçamento| E
+ J -->|Esgotado| K[Incerteza ou bloqueio]
+ I --> L[Atualiza tarefa com token vigente]
+ K --> L
+ L --> M{Próxima tarefa pronta?}
+ M -->|Sim| C
+ M -->|Não| N[Concluída, incompleta ou cancelada]
+```
+
+Ver [perfil operacional](../contratos/PERFIL-D2.md) e [verificação](VERIFICACAO-D2.md).
