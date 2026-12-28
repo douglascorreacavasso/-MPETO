@@ -1,0 +1,40 @@
+# ÍMPETO — roadmap, laboratório e testes
+
+Estado: planejamento; nenhuma bateria operacional executada nesta revisão.
+
+| Rodada | Entrega proposta | Gate |
+|---|---|---|
+| D0 | Arquitetura, contratos, fixtures e baseline de métricas | schemas e exemplos coerentes |
+| R1 | Missões autorizadas, DAG, seleção e logs duráveis | completa lista finita em simulador declarado |
+| R2 | Lease, reconciliação, pause, cancelamento e orçamento | crash em cada fronteira sem falso sucesso/duplicação |
+| R3 | EXEGESE e Gerente em sandbox; Executor real read-only | recibos externos e ação confirmada sem segundo start |
+| R4 | Planejamento MÉTIS/CAIN e busca de alternativa | comparação igual orçamento, alternativas verificadas |
+| R5 | Aprendizado de ranking isolado e recuperação | holdout por projeto, drift, baseline, feedback dedup |
+| R6 | Studio, instalador, atualização e integração BIM/Nerael | UI real, CI e instalação física conforme PTSA |
+
+## Casos mínimos (metas de aceite, não resultados)
+
+| ID | Ensaio | Esperado |
+|---|---|---|
+| I-T01 | 10 tarefas com DAG e uma tarefa urgente adicionada após start | uma ativação; ordenação válida; sem duplicatas |
+| I-T02 | Uma tarefa falha; duas independentes prontas | independentes avançam; dependente bloqueada |
+| I-T03 | Queda imediatamente antes e após despacho/efeito/recibo | reconciliação sem duplicata nem falso sucesso |
+| I-T04 | Reinício sem permissão de retomada / com permissão | pause / retoma dentro do escopo |
+| I-T05 | Ambiguidade, dependência cíclica, autorização expirada | rejeita/bloqueia com razão e sem efeito |
+| I-T06 | Mudança inesperada de capability ou RAM | replaneja ou aguarda, não furar alocação |
+| I-T07 | Falha repetitiva e orçamento esgotado | outra opção ou bloqueio; nenhum loop ilimitado |
+| I-T08 | Recibo forjado, duplicado ou outro projeto | rejeita; não treina e não conclui |
+| I-T09 | Objetivo impossível | closed_incomplete, critério faltante explícito |
+| I-T10 | CAIN propõe alternativa inválida ou fora de escopo | rejeita antes de despacho |
+| I-T11 | Duas instâncias e lease concorrente | fencing impede efeito duplicado |
+| I-T12 | UI pause, cancelamento e retomar | estado corresponde ao backend e sobrevivência ao reinício |
+| I-T13 | Políticas/experiência cruzadas | zero vazamento entre receptores/projetos |
+| I-T14 | Ordem externa maliciosa em saída de arquivo | trata como dado; não amplia missão |
+
+## Experimento comparativo
+
+30 missões inéditas, estratificadas, com falhas inseridas e dependências; mãos livres após única ativação autorizada. Braços: BIM baseline, BIM+CAIN, BIM+ÍMPETO, BIM+tríade+CAIN. Mesmo orçamento, ambiente, capacidades e critérios; cada missão pareada por semente/alvo. Medir conclusão comprovada, quantidade de intervenções, custo, latência, duplicação, erros recuperáveis e falsos positivos. Não inventar porcentagem; publicar contagens brutas, negativos, intervalos quando aplicável e evidências. Antes de treinar política, congelar holdout. Não promover se não houver benefício ou houver risco/regressão.
+
+## Definição de pronto
+
+Contrato, testes unitários/integração/e2e e negativos aprovados; zero ação fora do escopo/duplicada e zero falsa conclusão; fonte versionada; index, manual, imagens reais, instalador único/rollback e prova física quando aplicável. Branch/PR candidata, revisão e CI. Manter log de decisões e atualizações da documentação a cada rodada.

@@ -1,0 +1,157 @@
+# ÍMPETO — Arquitetura de software e especificação funcional
+
+**Design v0.1.0-draft.1 | 28/12/2026 | Estado: proposto.**
+
+## 1. Propósito e fronteiras
+
+ÍMPETO é um componente de iniciativa, volição computacional e persistência orientada a objetivos, não uma inteligência geral nem simulação de emoções. Uma ativação de missão com escopo, orçamento, objetivos e política explícitos permite trabalhar sem novo comando a cada etapa. Deve concluir somente com evidência; se realmente não puder avançar, registrar por que e seguir com tarefas independentes. Se todos os caminhos válidos se esgotarem, fechar incompleta ou bloquear e pedir exatamente o que falta.
+
+### Requisitos funcionais
+
+| ID | Requisito verificável |
+|---|---|
+| I-F01 | Registrar missão e seus critérios de conclusão mensuráveis, recursos, capacidades e consentimento. |
+| I-F02 | Ler exclusivamente inventário e estados autorizados; descobrir tarefas necessárias, não objetivos arbitrários fora do escopo. |
+| I-F03 | Construir DAG de objetivos e subtarefas com dependências, restrições e evidências de conclusão; detectar ciclos e impedimentos. |
+| I-F04 | Selecionar tarefa viável por prioridade, urgência, valor esperado, dependências, custo, risco e histórico; justificar escolha. |
+| I-F05 | Acionar EXEGESE, Gerente ou adaptador autorizado; nunca emitir comandos arbitrários fora do contrato. |
+| I-F06 | Acompanhar recibos reais, validar critérios e reabrir objetivo se fato contraditório autorizado for registrado. |
+| I-F07 | Recuperar após falha/reinício sem perder estado e sem repetir ações ambíguas; reconciliar lease expirado. |
+| I-F08 | Replanejar diante de falhas; detectar tentativas repetidas por assinatura semântica, limitar orçamento e propor alternativa por MÉTIS/CAIN. |
+| I-F09 | Pausar/cancelar por política e entregar relatório do que foi realmente concluído, pendente, bloqueado e descartado. |
+| I-F10 | Aprender com recibos verificados de forma isolada por projeto/receptor; registrar evidência e versão da estratégia. |
+| I-F11 | Antecipar defeitos somente dentro do escopo: falta de dependência, recurso insuficiente, regressão, prazo; criar subtarefa candidata justificada. |
+| I-F12 | Respeitar a alocação do Gerente, regras do proprietário e controles de risco; nunca ampliar a autorização. |
+
+## 2. Arquitetura de componentes
+
+```mermaid
+flowchart TB
+    UI["Studio / CLI / BIM"] --> API["API local autenticada"]
+    API --> Gate["Mission Gate: contrato, consentimento, escopo"]
+    Gate --> Store[("Mission Store / SQLite")]
+    Store --> Observe["Observador: estados, recibos, capacidades"]
+    Observe --> DAG["Grafo de objetivos e dependências"]
+    DAG --> Select["Política: seleção e orçamento"]
+    Select --> Plan["Replanejador: baseline / MÉTIS / CAIN"]
+    Plan --> Dispatch["Despachante: EXEGESE / Gerente"]
+    Dispatch --> Peer["Executor por contrato"]
+    Peer --> Reconcile["Reconciliação e verificador"]
+    Reconcile --> Store
+    Reconcile --> Memory[("Experiência isolada")]
+    Memory --> Select
+    Gate --> Control["Pause / cancelar / bloqueio"]
+    Control --> Store
+    Store --> Audit[("Ledger e checkpoints")]
+```
+
+| Módulo | Responsabilidade | Não faz |
+|---|---|---|
+| mission_gate | valida escopo, critérios, orçamento, política, autoridade por identificador | não interpreta texto livre |
+| observer | lê sinais/tickets/inventário autorizado, freshness e hashes | não varre discos, serviços ou redes indiscriminadamente |
+| task_graph | dependências, necessidade e relações missão→tarefa→prova | não marca conclusão por opinião |
+| selector | política determinística inicial, pontuação auditável, aging e recursos | não despacha fora da autorização |
+| planner | desdobra subtarefas por regras/receitas e consulta alternativas | não realiza ação de domínio |
+| dispatcher | envelopes, lease/fencing, chaves idempotentes, integração com Gerente/EXEGESE | não executa shell |
+| verifier | critérios independentes, integridade e proveniência de recibos | não aceita sucesso autoatribuído |
+| memory | episódios, grafo, reputação/estimativas de estratégias | não mistura bases nem promove pesos sem prova |
+| supervisor | watchdog, heartbeat, pause, cancelamento, recovery e backoff | não persiste execução sem autorização de retomada |
+| audit | registros append-only e exportação com dados mínimos | não guarda segredos |
+
+## 3. Fluxograma operacional
+
+```mermaid
+flowchart TD
+    S["Iniciar missão autorizada"] --> R["Ler estados e recuperar checkpoints"]
+    R --> V{"Objetivos satisfeitos por provas?"}
+    V -- Sim --> C["Verificar critérios e concluir"]
+    V -- Não --> T["Identificar objetivo/subtarefa pendente"]
+    T --> A{"Há ação autorizada e recursos?"}
+    A -- Não --> O{"Outra tarefa independente viável?"}
+    O -- Sim --> T
+    O -- Não --> B["Bloquear ou concluir incompleta; razão explícita"]
+    A -- Sim --> P["Selecionar plano e pedir contrato"]
+    P --> E["EXEGESE → Executor / Gerente"]
+    E --> J{"Recibo confirmado?"}
+    J -- Incerto --> K["Reconciliar efeito; não reenviar"]
+    K --> R
+    J -- Sim --> Q{"Critério de etapa passou?"}
+    Q -- Sim --> H["Checkpoint + experiência validada"]
+    H --> R
+    Q -- Não --> F["Registrar falha / hipótese / assinatura"]
+    F --> U{"Alternativa segura e orçamento?"}
+    U -- Sim --> Z["MÉTIS / CAIN / outra capacidade"]
+    Z --> P
+    U -- Não --> O
+```
+
+Pause/cancel atua em cada fronteira; leases pendentes são reconciliadas. A ação que já produziu efeito não é automaticamente revertida; usar plano de compensação autorizado.
+
+## 4. Modelo de dados proposto
+
+SQLite (WAL, migrações transacionais, backup lógico e integridade); grafo lógico pode ser SQLite tabelas/arestas inicialmente. Cada instância tem diretório próprio por receptor e projeto:
+
+| Entidade | Campos principais |
+|---|---|
+| missions | mission_id, owner_scope, objective_hash, policy_ref, budget_total, budget_used, state, version, created, updated |
+| goals | goal_id, mission_id, goal_text, predicate_id, mandatory, state |
+| tasks | task_id, goal_id, parent_id, capability_need, state, priority, attempts, next_eligible, payload_hash |
+| dependencies | task_id, requires_task_id, condition |
+| leases | task_id, worker_id, fencing_token, expires_at, idempotency_key |
+| attempts | attempt_id, task_id, contract_hash, strategy_id, budget_delta, outcome, receipt_ref |
+| receipts | receipt_id, contract_hash, result_hash, verification_state, signature_ref, source_ref |
+| observations | observation_id, source_id, source_sha256, observed_at, expires_at, fact, confidence |
+| experience | episode_id, project_id, situation_signature, policy_version, action, outcome, proof_ref |
+| learning_edges | from_node, to_node, type, count, evidence_ref, validity |
+| policies | policy_id, version, selection_weights, model_artifact_ref, state |
+| ledger | event_id, previous_hash, event_hash, kind, entity_id, payload_hash, time |
+
+Unique: mission_id+task id; per-scope idempotency; immutable receipt references. Transactions combine event, state and time budget; event log independently replays history. Migration and rollback preserve previous versions, no deletion of private profiles.
+
+## 5. Política de iniciativa e seleção
+
+Primeira baseline: ações prontas = dependências verificadas ∧ capacidade disponível/fresca ∧ escopo/consentimento ∧ budget ∧ risco permitido. Só depois calcular score normalizado:
+
+`score = wP*prioridade + wU*urgencia + wV*valor + wA*espera - wC*custo - wR*risco - wF*falhas_repetidas`
+
+Os pesos são hipótese de projeto, calibrados em bancada. Regras eliminatórias precedem score; nenhuma pontuação supera uma negativa de autorização. Aging evita starvation; teto de paralelismo vem do Gerente. Dependências são resolvidas topologicamente. Missão de prioridade maior não interrompe arbitrariamente uma ação não cancelável.
+
+Os gatilhos de "pulsos" são eventos: mission_added, state_changed, timer_due, receipt_arrived, capability_changed, budget_exhausted, pause_requested, retry_eligible. Debounce, cooldown, limites e backpressure evitam loops. Nenhuma ação se baseia apenas em tempo sem estado fresco.
+
+## 6. Aprendizado e integração cognitiva
+
+- R1: política explícita e grafo de decisões; episódios validados com estado, decisão, alternativa, custo, recibo e resultado.
+- R2: estatística/estimativas contextualizadas e ranking de estratégias; separar falhas de infraestrutura, de contrato e de solução.
+- R3: modelo pequeno opcional para escolha/ranking, treinado em experiências autorizadas; divisão por projeto/família/tempo; comparar baseline e controle não treinado; drift e rollback. Guardar pesos, versão e dataset manifest próprios.
+- R4: CAIN como proposta criativa experimental quando baseline esgotada, não executa diretamente. MÉTIS replaneja ações simbólicas; MNEMOS opcional transfere artefato autorizado, não mescla bases.
+- Geração de novas tarefas é distinta da geração de nova estratégia: objetivo e critério devem derivar de missão autorizada; proposta inédita precisa ser validada e útil. Não usar sucesso autoatribuído como recompensa.
+
+## 7. API local e interfaces
+
+Proposta HTTP loopback autenticada (versão /v1), CLI independente e barramento do Gerente. POST /missions (valida mission.schema.json); POST /missions/{id}/start, /pause, /resume, /cancel; GET /missions/{id}, /tasks, /ledger; POST /receipts (valida result.schema.json e proveniência); GET /capabilities (contrato local); POST /proposals (candidata, sem execução). Todas as mutações idempotentes e escopadas. Token efêmero por sessão armazenado fora de logs, autenticação e política separadas.
+
+Studio: Visão geral (objetivos/prioridades/estado), Mesa de Missões (DAG e critérios), Supervisão (worker, leases, GPUs, pausa), Bloqueios (requisitos e decisões), Experiências (grafo, provas e política), Banco de Provas (PTSA, baseline), Configurações (escopo, orçamento, limites e integração). Não apresentar percentuais inventados: progresso = critérios obrigatórios verificados/total, com contagem de bloqueios. Design desktop escuro com vidro e acentos ciano; usabilidade/contraste e modo claro avaliados posteriormente.
+
+## 8. Organização prevista
+
+```text
+README.md / index.html / CHANGELOG.md / VERSION
+documentos/        # arquitetura, plano, relatórios
+contratos/         # esquema compartilhado versionado
+programa/impeto/   # domínio, persistence, planning, policy
+programa/adapters/ # BIM, EXEGESE, MOTRIZ, CAIN
+programa/studio/   # interface local
+testes/            # unit, contrato, integração, e2e, negativos
+evidencias/        # apenas recibos sanitizados
+instaladores/      # receita e manifesto; binários em Releases
+```
+
+Dados privados fora da raiz publicada; config e credenciais por referência. Python 3.11+ e SQLite são escolhas candidatas, não irrevogáveis.
+
+## 9. Requisitos não funcionais e limites
+
+Local-first, recuperação durável, isolamento por escopo, precisão de estado e explicação de bloqueio. Teste sem rede de núcleo; recursos limitados, ações independentes prosseguem; telemetria obsoleta impede ação dependente. Dados de missão não são enviados automaticamente a terceiros. Uma lista finita pode fechar; monitoramento contínuo só sob autorização e intervalo definidos, sem startup oculto. Sem execução de terceiros em produção, sem privilégios adicionais, sem alteração de política por aprendizado autônomo. Sem promessa de concluir objetivos impossíveis.
+
+## 10. Relação com o existente
+
+Gerente do BIM tem ciclo automático de ordens explícitas e fila; agente BIM tem tarefas e checkpoints; V3 R15 tem fila de QA delimitada e R24 consultivo. MÉTIS 0.1.0 tem replanejamento simbólico simulado. Integrar por adaptadores/pins, não assumir cobertura geral. Referências: [BIM](https://github.com/douglascorreacavasso/BIM---o-Jarvis), [MOTRIZ](https://github.com/douglascorreacavasso/MOTRIZ-Fabrica-de-Motores), [CAIN Studio](https://github.com/douglascorreacavasso/CAIN-Studio). Nenhuma fonte ou instalação desses projetos é alterada nesta etapa.
