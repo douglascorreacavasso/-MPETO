@@ -1,13 +1,14 @@
-"""Motor de metas finitas D2: DAG, fila priorizada, journal e retomada local."""
+"""Motor de metas finitas D3: DAG, descoberta delimitada, journal e retomada local."""
 import json
 import re
 import sqlite3
 import time
 import uuid
 from .protocolo import canonical, digest, validate
+from .discovery import search_spec, discovery_seed, expand
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\Z")
-TERMINAL = {"succeeded", "failed", "blocked", "cancelled", "uncertain"}
+TERMINAL = {"succeeded", "failed", "blocked", "cancelled", "uncertain", "skipped"}
 LEASE_SECONDS = 60
 
 class LeaseBusy(RuntimeError):
@@ -20,7 +21,11 @@ def plan(mission, *, dependencies=None, priorities=None):
     """Critérios autorizados -> DAG de tarefas. Sidecar local não amplia a missão."""
     validate("mission", mission)
     tasks = []
-    for index, criterion in enumerate(mission["criteria"]):
+    spec = search_spec(mission)
+    if spec is not None and (dependencies or priorities):
+        raise ValueError("DAG dinâmico derivado internamente; sidecar não aceito")
+    criteria = [discovery_seed()] if spec is not None else mission["criteria"]
+    for index, criterion in enumerate(criteria):
         pred, args = criterion["predicate_id"], criterion["arguments"]
         if pred == "files.list.contains_any" and set(args) == {"min_count"} and type(args["min_count"]) is int and 1 <= args["min_count"] <= 50:
             instruction, cap = "listar arquivos", "files.list"
@@ -30,8 +35,14 @@ def plan(mission, *, dependencies=None, priorities=None):
               isinstance(args["path"], str) and NAME.fullmatch(args["path"]) and
               type(args["bytes"]) is int and 0 <= args["bytes"] <= 1048576):
             instruction, cap = "verificar tamanho de " + args["path"], "files.stat"
+        elif (pred == "files.text_count.at_least" and set(args)=={"path","needle","min_count"}
+              and isinstance(args["path"],str) and NAME.fullmatch(args["path"])
+              and isinstance(args["needle"],str) and 1<=len(args["needle"])<=80
+              and args["needle"].isprintable() and '"' not in args["needle"] and bool(args["needle"].strip())
+              and type(args["min_count"]) is int and 1<=args["min_count"]<=1048576):
+            instruction, cap = 'contar ocorrências de "'+args["needle"]+'" em '+args["path"],"files.text_count"
         else:
-            raise ValueError("critério sem método D2: " + pred)
+            raise ValueError("critério sem método D3: " + pred)
         if cap not in mission["allowed_capabilities"] or "read_only" not in mission["allowed_effects"]:
             raise PermissionError("critério fora das capacidades autorizadas")
         tasks.append({"id": f"task-{index+1:03d}", "instruction": instruction, "capability": cap, "criterion": criterion})
@@ -68,6 +79,9 @@ def plan(mission, *, dependencies=None, priorities=None):
 def expected_inputs(task):
     if task["capability"] == "files.list":
         return {"path": ".", "max_entries": 50}
+    if task["capability"]=="files.text_count":
+        a=task["criterion"]["arguments"]
+        return {"path":a["path"],"needle":a["needle"]}
     return {"path": task["criterion"]["arguments"]["path"]}
 
 def command_matches(mission, task, cmd):
@@ -107,6 +121,11 @@ def verified(cmd, receipt, evidence, task):
     if task["capability"] == "files.stat":
         return (set(evidence) == {"path", "bytes"} and evidence["path"] == args["path"]
                 and type(evidence["bytes"]) is int and evidence["bytes"] == args["bytes"])
+    if task["capability"]=="files.text_count":
+        return (set(evidence)=={"path","matches","bytes","sha256"} and evidence["path"]==args["path"]
+                and type(evidence["matches"]) is int and type(evidence["bytes"]) is int
+                and args["min_count"]<=evidence["matches"]<=evidence["bytes"]<=1048576
+                and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
     return (set(evidence) == {"path", "sha256", "bytes"} and evidence["path"] == args["path"] and
             isinstance(evidence["sha256"], str) and bool(re.fullmatch("[a-f0-9]{64}", evidence["sha256"])) and
             type(evidence["bytes"]) is int and 0 <= evidence["bytes"] <= 1048576)
@@ -125,6 +144,8 @@ class Impeto:
             CREATE TABLE IF NOT EXISTS tasks (mission TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL, receipt TEXT, PRIMARY KEY(mission,id));
             CREATE TABLE IF NOT EXISTS journal (mission TEXT NOT NULL, task TEXT NOT NULL, command TEXT, attempts INTEGER NOT NULL DEFAULT 0, reason TEXT, evidence TEXT, PRIMARY KEY(mission,task));
             CREATE TABLE IF NOT EXISTS controls (mission TEXT PRIMARY KEY, cancelled INTEGER NOT NULL DEFAULT 0, owner TEXT, expires REAL);
+            CREATE TABLE IF NOT EXISTS discovery (mission TEXT PRIMARY KEY, phase TEXT NOT NULL,
+               eligible INTEGER, selected INTEGER, proposal TEXT, found_task TEXT, found_path TEXT);
         """)
         self.db.commit()
 
@@ -132,6 +153,8 @@ class Impeto:
         self.db.close()
 
     def register(self, mission, *, dependencies=None, priorities=None):
+        validate("mission",mission)
+        spec=search_spec(mission)
         key = digest([mission["scope"], mission["mission_id"]])
         body = canonical(mission)
         with self.db:
@@ -140,8 +163,11 @@ class Impeto:
             if self.db.execute("SELECT body FROM missions WHERE id=?", (key,)).fetchone()[0] != body:
                 raise ValueError("missão imutável após registro")
             old = [_normalize(r[0]) for r in self.db.execute("SELECT body FROM tasks WHERE mission=? ORDER BY id", (key,))]
+            if spec is not None:
+                old=[t for t in old if t["id"]=="task-001"]
+                self.db.execute("INSERT OR IGNORE INTO discovery (mission,phase) VALUES(?,'discovering')",(key,))
             # Retomar plano persistido sem necessidade de reenviar o sidecar.
-            if old:
+            elif old:
                 if dependencies is None:
                     dependencies = {t["id"]:t["depends_on"] for t in old}
                 if priorities is None:
@@ -165,8 +191,20 @@ class Impeto:
         status = ("completed" if all(s == "succeeded" for s in states) else
                   "cancelled" if all(s in TERMINAL for s in states) and "cancelled" in states else
                   "closed_incomplete" if all(s in TERMINAL for s in states) else "paused")
-        return {"status":status, "tasks":[{"id":i,"state":s,"receipt":json.loads(r) if r else None,
+        out={"status":status, "tasks":[{"id":i,"state":s,"receipt":json.loads(r) if r else None,
                   "attempts":a,"reason":reason} for i,s,r,a,reason in rows]}
+        search=self.db.execute("SELECT phase,eligible,selected,proposal,found_task,found_path FROM discovery WHERE mission=?",(key,)).fetchone()
+        if search is not None:
+            phase,eligible,selected,proposal,found_task,found_path=search
+            if phase=="matched": status="completed"
+            elif phase=="cancelled": status="cancelled"
+            elif phase in ("blocked","exhausted") or (phase=="discovering" and states[0] in TERMINAL-{"succeeded"}):
+                status="closed_incomplete"
+            else: status="paused"
+            out["status"]=status
+            out["discovery"]={"phase":phase,"eligible":eligible,"selected":selected,
+                             "proposal":proposal,"found_task":found_task,"found_path":found_path}
+        return out
 
     def cancel(self, key):
         """Solicita cancelamento durável; não interrompe I/O em curso."""
@@ -209,12 +247,14 @@ class Impeto:
         with self.db:
             self._fence(key, token)
             self.db.execute("""UPDATE journal SET reason=? WHERE mission=? AND task IN
-                 (SELECT id FROM tasks WHERE mission=? AND state NOT IN ('succeeded','failed','blocked','cancelled','uncertain'))""",
+                 (SELECT id FROM tasks WHERE mission=? AND state NOT IN ('succeeded','failed','blocked','cancelled','uncertain','skipped'))""",
                  (reason,key,key))
             self.db.execute("""UPDATE tasks SET state=CASE WHEN state='dispatching' THEN 'uncertain' ELSE ? END
-                WHERE mission=? AND state NOT IN ('succeeded','failed','blocked','cancelled','uncertain')""", (state,key))
+                WHERE mission=? AND state NOT IN ('succeeded','failed','blocked','cancelled','uncertain','skipped')""", (state,key))
 
-    def run(self, mission, interpret, execute, *, resume=False, max_steps=None, dependencies=None, priorities=None, lookup=None):
+            self.db.execute("UPDATE discovery SET phase=? WHERE mission=? AND phase NOT IN ('matched','exhausted')",(state,key))
+
+    def run(self, mission, interpret, execute, *, resume=False, max_steps=None, dependencies=None, priorities=None, lookup=None, proposer=None):
         """Loop finito. Callbacks locais confiáveis; repetição só de leitura idempotente."""
         key = self.register(mission, dependencies=dependencies, priorities=priorities)
         if max_steps is not None and (type(max_steps) is not int or max_steps < 1):
@@ -235,6 +275,7 @@ class Impeto:
                     self._abandon(key,token,"cancelled" if cancelled else "blocked",
                                   "cancelamento solicitado" if cancelled else "prazo da missão esgotado")
                     break
+                expand(self,key,token,mission,end,proposer)
                 rows = self.db.execute("SELECT id,body,state FROM tasks WHERE mission=?", (key,)).fetchall()
                 states = {tid:s for tid,_,s in rows}
                 outstanding = [(_normalize(body),state) for _,body,state in rows if state not in TERMINAL]
@@ -304,6 +345,9 @@ class Impeto:
                     ok,receipt,evidence = False,None,None
                 self._finish(key,token,tid,"succeeded" if ok else "failed",
                              None if ok else "critério ou evidência não comprovado",receipt if ok else None,evidence if ok else None)
+            # Materializar a expansão/match mesmo quando max_steps terminou.
+            if time.time()<end and not self.db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
+                expand(self,key,token,mission,end,proposer)
             return self.report(key)
         finally:
             with self.db:

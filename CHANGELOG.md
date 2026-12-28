@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d3.candidate.1 — 28/12/2026
+
+- Descoberta de candidato por listagem comprovada, expansão transacional do DAG, busca por SHA-256 esperado, descarte de hipótese incompatível, redução após localizar o alvo e porta local opcional para ordenação de alternativas.
+- 27 novos testes e 52 regressões D1/D2 aprovados: 79/79.
+- Contrato estrutural D0 preservado, perfil D3 e evidências. Candidato sem homologação externa.
+
 ## 0.1.0-d2.candidate.1 — 28/12/2026
 
 - DAG finito validado antes do despacho; opções de prioridade e dependências persistidas, lease SQLite local, journal antes do envio, cancelamento cooperativo e recuperação de recibo ou tentativa limitada.

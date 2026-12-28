@@ -1,14 +1,17 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d2.candidate.1 · 28/12/2026  
+**Versão candidata:** 0.1.0-d3.candidate.1 · 28/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
-**Estado:** segundo piloto funcional local em candidato, somente leitura, não homologado.
+**Estado:** terceiro piloto funcional local em candidato, somente leitura, não homologado.
 
 ÍMPETO mantém uma missão autorizada ativa, identifica lacunas e tarefas necessárias, escolhe o próximo passo viável e acompanha a conclusão com evidência, utilizando outros programas em vez de refazer suas especialidades. Não é o Gerente, o EXEGESE, o Executor ou o CAIN.
 
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
+- [Perfil de execução D3](contratos/PERFIL-D3.md)
+- [Evidência de testes D3](documentos/VERIFICACAO-D3.md)
+- [Levantamento de integração](documentos/PORTFOLIO-D3.md)
 - [Perfil de execução D2](contratos/PERFIL-D2.md)
 - [Evidência de testes D2](documentos/VERIFICACAO-D2.md)
 - [Perfil de execução D1](contratos/PERFIL-D1.md)
@@ -31,3 +34,9 @@ R1 parcial (fila finita e estado); R2 parcial (checkpoint/retomada manual); R3 p
 DAG finito validado antes do despacho; opções de prioridade e dependências persistidas, lease SQLite local, journal antes do envio, cancelamento cooperativo e recuperação de recibo ou tentativa limitada.
 
 R1: DAG e prioridade implementados no piloto; R2: lease local, reconciliação em duas fronteiras de processo, cancelamento e orçamento parcial; R3: execução read-only integrada. Ainda falta lease distribuído, relógio monotônico persistente, alteração dinâmica de DAG, falhas em todas as fronteiras, replanejamento por CAIN/MÉTIS, e integração BIM/Gerente.
+
+## Piloto D3
+
+Descoberta de candidato por listagem comprovada, expansão transacional do DAG, busca por SHA-256 esperado, descarte de hipótese incompatível, redução após localizar o alvo e porta local opcional para ordenação de alternativas.
+
+Planejamento dinâmico limitado à busca de um digest em raiz autorizada. Replanejamento aberto, múltiplos critérios dinâmicos, descoberta recursiva e aprendizado continuam pendentes; não há chamada real CAIN.
