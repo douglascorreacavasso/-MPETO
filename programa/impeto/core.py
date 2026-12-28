@@ -45,6 +45,10 @@ def plan(mission, *, dependencies=None, priorities=None):
               and isinstance(args["path"],str) and NAME.fullmatch(args["path"])
               and type(args["min_lines"]) is int and 1<=args["min_lines"]<=1048576):
             instruction,cap="contar linhas de "+args["path"],"files.line_count"
+        elif (pred=="files.word_count.at_least" and set(args)=={"path","min_words"}
+              and isinstance(args["path"],str) and NAME.fullmatch(args["path"])
+              and type(args["min_words"]) is int and 1<=args["min_words"]<=1048576):
+            instruction,cap="contar palavras de "+args["path"],"files.word_count"
         else:
             raise ValueError("critério sem método: " + pred)
         if cap not in mission["allowed_capabilities"] or "read_only" not in mission["allowed_effects"]:
@@ -130,6 +134,11 @@ def verified(cmd, receipt, evidence, task):
                 and type(evidence["matches"]) is int and type(evidence["bytes"]) is int
                 and args["min_count"]<=evidence["matches"]<=evidence["bytes"]<=1048576
                 and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
+    if task["capability"]=="files.word_count":
+        return (set(evidence)=={"path","words","bytes","sha256"} and evidence["path"]==args["path"]
+                and type(evidence["words"]) is int and type(evidence["bytes"]) is int
+                and args["min_words"]<=evidence["words"]<=evidence["bytes"]<=1048576
+                and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
     if task["capability"]=="files.line_count":
         return (set(evidence)=={"path","lines","bytes","sha256"} and evidence["path"]==args["path"]
                 and type(evidence["lines"]) is int and type(evidence["bytes"]) is int
@@ -156,6 +165,7 @@ class Impeto:
             CREATE TABLE IF NOT EXISTS discovery (mission TEXT PRIMARY KEY, phase TEXT NOT NULL,
                eligible INTEGER, selected INTEGER, proposal TEXT, found_task TEXT, found_path TEXT);
             CREATE TABLE IF NOT EXISTS discovery_pool (mission TEXT PRIMARY KEY,names TEXT NOT NULL,cursor INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS discovery_replans (mission TEXT NOT NULL,cursor INTEGER NOT NULL,source TEXT NOT NULL,ranking_hash TEXT NOT NULL,PRIMARY KEY(mission,cursor));
         """)
         self.db.commit()
 
@@ -191,6 +201,25 @@ class Impeto:
             self.db.execute("INSERT OR IGNORE INTO controls (mission) VALUES(?)", (key,))
         return key
 
+    def register_proposal(self,mission,commands,*,approved=False):
+        """Gate explícito: o DAG proposto tem de cobrir exatamente os critérios autorizados."""
+        if approved is not True:raise PermissionError("proposta exige aprovação explícita")
+        validate("mission",mission)
+        if search_spec(mission) is not None:raise ValueError("DAG de busca dinâmica é interno")
+        if type(commands) is not list or not commands or len(commands)>16:
+            raise ValueError("proposta inválida")
+        for c in commands:validate("command",c)
+        by_id={c["task_id"]:c for c in commands}
+        expected=plan(mission)
+        if len(by_id)!=len(commands) or set(by_id)!={t["id"] for t in expected}:
+            raise ValueError("proposta deve corresponder a todos os critérios")
+        deps={tid:c["depends_on"] for tid,c in by_id.items()}
+        tasks=plan(mission,dependencies=deps)
+        if any(not command_matches(mission,t,by_id[t["id"]]) for t in tasks):
+            raise PermissionError("comando proposto diverge dos critérios")
+        # Persistir apenas DAG local; comandos de execução continuam sujeitos à tradução normal.
+        return self.register(mission,dependencies=deps)
+
     def report(self, key):
         rows = self.db.execute("""SELECT t.id,t.state,t.receipt,coalesce(j.attempts,0),j.reason
             FROM tasks t LEFT JOIN journal j ON t.mission=j.mission AND t.id=j.task
@@ -215,7 +244,10 @@ class Impeto:
             out["discovery"]={"phase":phase,"eligible":eligible,"selected":selected,
                              "proposal":proposal,"found_task":found_task,"found_path":found_path}
             pool=self.db.execute("SELECT cursor FROM discovery_pool WHERE mission=?",(key,)).fetchone()
-            if pool is not None:out["discovery"]["materialized"]=pool[0]
+            if pool is not None:
+                out["discovery"]["materialized"]=pool[0]
+                out["discovery"]["replans"]=[{"cursor":c,"source":s,"ranking_sha256":h}
+                    for c,s,h in self.db.execute("SELECT cursor,source,ranking_hash FROM discovery_replans WHERE mission=? ORDER BY cursor",(key,))]
         return out
 
     def cancel(self, key):
@@ -266,7 +298,7 @@ class Impeto:
 
             self.db.execute("UPDATE discovery SET phase=? WHERE mission=? AND phase NOT IN ('matched','exhausted')",(state,key))
 
-    def run(self, mission, interpret, execute, *, resume=False, max_steps=None, dependencies=None, priorities=None, lookup=None, proposer=None):
+    def run(self, mission, interpret, execute, *, resume=False, max_steps=None, dependencies=None, priorities=None, lookup=None, proposer=None, replanner=None):
         """Loop finito. Callbacks locais confiáveis; repetição só de leitura idempotente."""
         key = self.register(mission, dependencies=dependencies, priorities=priorities)
         if max_steps is not None and (type(max_steps) is not int or max_steps < 1):
@@ -287,7 +319,7 @@ class Impeto:
                     self._abandon(key,token,"cancelled" if cancelled else "blocked",
                                   "cancelamento solicitado" if cancelled else "prazo da missão esgotado")
                     break
-                expand(self,key,token,mission,end,proposer)
+                expand(self,key,token,mission,end,proposer,replanner)
                 rows = self.db.execute("SELECT id,body,state FROM tasks WHERE mission=?", (key,)).fetchall()
                 states = {tid:s for tid,_,s in rows}
                 outstanding = [(_normalize(body),state) for _,body,state in rows if state not in TERMINAL]
@@ -359,7 +391,7 @@ class Impeto:
                              None if ok else "critério ou evidência não comprovado",receipt if ok else None,evidence if ok else None)
             # Materializar a expansão/match mesmo quando max_steps terminou.
             if time.time()<end and not self.db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
-                expand(self,key,token,mission,end,proposer)
+                expand(self,key,token,mission,end,proposer,replanner)
             return self.report(key)
         finally:
             with self.db:

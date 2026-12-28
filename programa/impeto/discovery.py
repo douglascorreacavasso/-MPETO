@@ -74,7 +74,17 @@ def rank_candidates(entries, proposer=None):
         pass
     return names, "proposal_rejected"
 
-def expand(impeto, key, token, mission, end, proposer=None):
+def reorder_remaining(names, replanner):
+    """Não toca no prefixo já avaliado; fallback conserva a fila anterior."""
+    try:
+        out=replanner(tuple(names))
+        if (type(out) is list and len(out)==len(names)
+            and all(type(n) is str for n in out) and set(out)==set(names)):
+            return out.copy(),"proposal_accepted"
+    except Exception:pass
+    return list(names),"proposal_rejected"
+
+def expand(impeto, key, token, mission, end, proposer=None, replanner=None):
     """Tick transacional de expansão/redução, reaproveitando o journal D2."""
     spec = search_spec(mission)
     if spec is None:
@@ -89,6 +99,8 @@ def expand(impeto, key, token, mission, end, proposer=None):
                 with db:
                     impeto._fence(key,token)
                     db.execute("UPDATE discovery SET phase=? WHERE mission=?",("cancelled" if seed[0]=="cancelled" else "exhausted",key))
+            return
+        if time.time()>=end or db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
             return
         entries = json.loads(seed[1])["entries"]
         candidates, source = rank_candidates(entries, proposer)
@@ -127,19 +139,28 @@ def expand(impeto, key, token, mission, end, proposer=None):
             db.execute("UPDATE tasks SET state='skipped' WHERE mission=? AND state='pending'",(key,))
             db.execute("UPDATE discovery SET phase='matched',found_task=?,found_path=? WHERE mission=?",(*found,key))
     elif rows and all(state in {"succeeded","failed","blocked","uncertain","cancelled","skipped"} for _,state,_ in rows):
+        pool=db.execute("SELECT names,cursor FROM discovery_pool WHERE mission=?",(key,)).fetchone()
+        proposed=None
+        if pool is not None and replanner is not None:
+            names,cursor=json.loads(pool[0]),pool[1]
+            if cursor<len(names) and time.time()<end and not db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
+                tail,source=reorder_remaining(names[cursor:],replanner)
+                proposed=(names[:cursor]+tail,source)
         with db:
             impeto._fence(key,token)
             if time.time()>=end or db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
                 return
-            pool=db.execute("SELECT names,cursor FROM discovery_pool WHERE mission=?",(key,)).fetchone()
             if pool is not None:
                 names,cursor=json.loads(pool[0]),pool[1]
+                if proposed is not None:
+                    names,source=proposed
+                    db.execute("INSERT INTO discovery_replans VALUES(?,?,?,?)",(key,cursor,source,digest(names[cursor:])))
                 next_cursor=min(len(names),cursor+spec["wave_size"])
                 if next_cursor>cursor:
                     for i in range(cursor,next_cursor):
                         tid=f"task-{i+2:03d}"
                         db.execute("INSERT INTO tasks VALUES(?,?,?,'pending',NULL)",(key,tid,canonical(candidate_task(spec,tid,names[i]))))
                         db.execute("INSERT INTO journal (mission,task) VALUES(?,?)",(key,tid))
-                    db.execute("UPDATE discovery_pool SET cursor=? WHERE mission=?",(next_cursor,key))
+                    db.execute("UPDATE discovery_pool SET names=?,cursor=? WHERE mission=?",(canonical(names),next_cursor,key))
                     return
             db.execute("UPDATE discovery SET phase='exhausted' WHERE mission=? AND phase='candidates'",(key,))

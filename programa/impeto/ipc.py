@@ -62,6 +62,21 @@ class LocalWorker:
                 raise ValueError("sequência não correlacionada")
         return data["commands"]
 
+    def preview_dag(self,mission,steps):
+        if self.service!="exegese" or digest(mission)!=digest(self.mission):
+            raise PermissionError("serviço ou missão divergente")
+        if type(steps) is not list or not steps or not all(type(s) is dict and set(s)=={"task_id","instruction","depends_on"} for s in steps):
+            raise ValueError("passos inválidos")
+        data=self.call("translate",{"mode":"dag","steps":steps})
+        if set(data)!={"commands"} or type(data["commands"]) is not list or len(data["commands"])!=len(steps):
+            raise ValueError("proposta divergente")
+        for step,c in zip(steps,data["commands"]):
+            validate("command",c)
+            if (c["scope"]!=mission["scope"] or c["mission_id"]!=mission["mission_id"]
+                or c["task_id"]!=step["task_id"] or c["depends_on"]!=sorted(step["depends_on"])):
+                raise ValueError("proposta não correlacionada")
+        return data["commands"]
+
     def _entry(self,op,cmd):
         validate("command",cmd)
         data=self.call(op,{"command":cmd})

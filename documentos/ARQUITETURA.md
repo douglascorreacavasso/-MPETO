@@ -309,3 +309,25 @@ flowchart TD
 
 
 [Documento Word com desenhos D6](ARQUITETURA-D6.docx); fontes [componentes](diagramas/D6-componentes.dot) e [fluxo](diagramas/D6-fluxo.dot). [Perfil](../contratos/PERFIL-D6.md).
+
+## D7 — mudanças de arquitetura
+
+Carteira durável de até 16 missões distintas, alternância round-robin, tratamento de serviço temporariamente indisponível, gate de DAG autorizado e reordenação comprovada da cauda de ondas.
+
+```mermaid
+flowchart TD
+ A[Lista autorizada de missões] --> P[Portfólio SQLite cursor]
+ P --> S[Escolher missão pronta]
+ S --> I[ÍMPETO: journal e lease]
+ I --> X[EXEGESE / Executor]
+ X --> V{Critério verificado?}
+ V -->|Não, onda terminal| R[Reordenar somente cauda]
+ R --> I
+ V -->|Terminal ou quantum| P
+ P --> F[Todas terminais: estado agregado]
+ H[CAIN opcional / experiência] -.-> R
+ G[Prévia DAG EXEGESE] --> K[Gate de aprovação e critérios]
+ K --> I
+```
+
+[Word](ARQUITETURA-D7.docx), fontes [componentes](diagramas/D7-componentes.dot), [fluxograma](diagramas/D7-fluxo.dot) e [perfil](../contratos/PERFIL-D7.md).

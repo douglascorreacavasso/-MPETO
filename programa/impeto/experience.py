@@ -98,16 +98,25 @@ class ExperienceBook:
                 (q["request_id"],mission_key(mission),source,digest(res["ranking"])))
         return accepted_ranking(q,res),source
 
-    def run(self,impeto,mission,interpret,execute,*,provider=None,**options):
+    def run(self,impeto,mission,interpret,execute,*,provider=None,replan_provider=None,**options):
         """Opt-in de experiência; mecanismo continua subordinado ao executor e critério."""
-        if "proposer" in options:raise ValueError("use provider de envelope D4")
+        if "proposer" in options or "replanner" in options:raise ValueError("use provider de envelope D4")
         used=[]
+        captured=0
         def propose(names):
             ranking,source=self.propose(mission,names,provider)
             used.append(source)
             return ranking
+        def replan(names):
+            # Registrar observação da onda antes de consultar alternativas restantes.
+            nonlocal captured
+            captured+=self.capture(impeto,mission)
+            ranking,source=self.propose(mission,names,replan_provider)
+            if source=="provider_rejected":raise ValueError("proposta de replanejamento recusada")
+            return ranking
         report=impeto.run(mission,interpret,execute,
+                          replanner=replan if replan_provider is not None else None,
                           proposer=propose if search_spec(mission) is not None else None,**options)
-        count=self.capture(impeto,mission)
+        count=captured+self.capture(impeto,mission)
         report["experience"]={"feedback_added":count,"ranking_source":used[-1] if used else None}
         return report

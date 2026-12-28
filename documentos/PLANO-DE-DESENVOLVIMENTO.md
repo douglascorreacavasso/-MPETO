@@ -64,3 +64,9 @@ Busca em raiz autorizada, sem recursão; experiência tabular, sem modelo neural
 71 testes integrados, 6 novos. Busca de quatro candidatos com onda 1: 4 recibos (seed + 3), alvo c.txt. Repetição em nova missão com experiência: 2 recibos. Retomada após pausa: 4 recibos únicos. Arquivo binário falha, próximo candidato prossegue. HTTP double CAIN: 2 recibos com proposta válida; duplicação e instância errada rejeitadas.
 
 Próximo: múltiplos objetivos e alternativas autorizadas além de buscas de arquivos; execução real de CAIN com modelo local e interface configurada. [Provas](VERIFICACAO-D6.md). [Arquitetura Word](ARQUITETURA-D6.docx).
+
+## Checkpoint D7
+
+80 testes integrados, 9 novos. Duas missões em projetos distintos: após 2 ticks, um recibo em cada; após retomada, 6 ticks, três recibos por missão. Missão incompleta não impede outra de completar. Serviço ausente adiado uma vez por ativação; outra missão conclui. Proposta de DAG aprovada executa três ações reais; critério divergente recusado sem recibos. Replanejamento de cauda: 3 recibos contra 4 na ordem original, também 3 via carteira; permutação inválida mantém fila.
+
+D8: ampliar tipos de missão e experimentar múltiplas estratégias em holdout; portfólio com limite global explícito e política de prioridades; conexão efetiva BIM/CAIN em ambiente autorizado. [Evidências](VERIFICACAO-D7.md), [Word](ARQUITETURA-D7.docx).

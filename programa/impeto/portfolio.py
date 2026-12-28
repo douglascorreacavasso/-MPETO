@@ -1,0 +1,102 @@
+"""D7: alternância durável de missões previamente autorizadas, sem unir escopos."""
+import json
+import sqlite3
+import re
+from .core import plan
+from .protocolo import canonical,digest,validate
+
+TERMINAL={"completed","closed_incomplete","cancelled"}
+def key_for(m):
+    return digest([m["scope"],m["mission_id"]])
+
+class Portfolio:
+    """Um banco local separado; single writer por tick. O motor mantém leases individuais."""
+    def __init__(self,db_path,impeto):
+        self.impeto=impeto
+        self.db=sqlite3.connect(db_path,timeout=0)
+        if self.db.execute("PRAGMA database_list").fetchone()[2] and self.db.execute("PRAGMA database_list").fetchone()[2]==self.impeto.db.execute("PRAGMA database_list").fetchone()[2]:
+            self.db.close();raise ValueError("banco de carteira deve ser separado")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS portfolios (
+          id TEXT PRIMARY KEY, body TEXT NOT NULL, cursor INTEGER NOT NULL DEFAULT 0,
+          started INTEGER NOT NULL DEFAULT 0, ticks INTEGER NOT NULL DEFAULT 0)""")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS deferred (
+          portfolio TEXT NOT NULL, mission TEXT NOT NULL, reason TEXT NOT NULL,PRIMARY KEY(portfolio,mission))""")
+        self.db.commit()
+
+    def close(self):self.db.close()
+
+    def register(self,portfolio_id,missions,*,approved=False):
+        if approved is not True:raise PermissionError("ativação exige lista autorizada pelo operador")
+        if not isinstance(portfolio_id,str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}",portfolio_id):
+            raise ValueError("identificador inválido")
+        if type(missions) is not list or not 1<=len(missions)<=16:raise ValueError("limite de missões inválido")
+        for m in missions:
+            validate("mission",m)
+            plan(m)
+        keys=[key_for(m) for m in missions]
+        if len(set(keys))!=len(keys):raise ValueError("missão duplicada")
+        body=canonical(missions)
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            old=self.db.execute("SELECT body FROM portfolios WHERE id=?",(portfolio_id,)).fetchone()
+            if old is not None and old[0]!=body:raise PermissionError("lista imutável")
+            # Registro de missões não despacha; se uma falhar, não ativar carteira.
+            for m in missions:self.impeto.register(m)
+            self.db.execute("INSERT OR IGNORE INTO portfolios(id,body) VALUES(?,?)",(portfolio_id,body))
+        return portfolio_id
+
+    def _read(self,portfolio_id):
+        r=self.db.execute("SELECT body,cursor,started,ticks FROM portfolios WHERE id=?",(portfolio_id,)).fetchone()
+        if r is None:raise KeyError("carteira não registrada")
+        return json.loads(r[0]),r[1],r[2],r[3]
+
+    def report(self,portfolio_id):
+        missions,cursor,started,ticks=self._read(portfolio_id)
+        reports=[{"key":key_for(m),"mission_id":m["mission_id"],"scope":m["scope"],"report":self.impeto.report(key_for(m))} for m in missions]
+        deferred=dict(self.db.execute("SELECT mission,reason FROM deferred WHERE portfolio=?",(portfolio_id,)))
+        for r in reports:r["deferred"]=deferred.get(r["key"])
+        states=[r["report"]["status"] for r in reports]
+        status=("completed" if all(s=="completed" for s in states) else
+                "closed_incomplete" if all(s in TERMINAL for s in states) else "paused")
+        return {"status":status,"ticks":ticks,"cursor":cursor,"missions":reports}
+
+    def run(self,portfolio_id,services,*,approved=False,resume=False,quantum=1,max_ticks=256,replan_for=None):
+        """services(missão)->(interpret, execute, lookup), configuração local por missão.
+        Retomada dentro da mesma ativação faz parte da aprovação; nova ativação exige resume.
+        replan_for(missão) opcional retorna um callback de ordenação da cauda.
+        O cursor só avança após retorno do motor, que mantém seu próprio journal.
+        """
+        if approved is not True:raise PermissionError("execução exige aprovação explícita")
+        if type(quantum) is not int or not 1<=quantum<=8 or type(max_ticks) is not int or not 1<=max_ticks<=1024:
+            raise ValueError("orçamento de escalonamento inválido")
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            missions,_,started,_=self._read(portfolio_id)
+            if started and not resume:raise PermissionError("retomada de carteira exige autorização")
+            if not started and not resume and any(self.impeto.db.execute("SELECT started FROM missions WHERE id=?",(key_for(m),)).fetchone()[0] is not None for m in missions):
+                raise PermissionError("carteira inclui missão já iniciada; autorize retomada")
+            self.db.execute("UPDATE portfolios SET started=1 WHERE id=?",(portfolio_id,))
+        # Limite é por ativação; limites de cada missão continuam independentes.
+        deferred_now=set()
+        for _ in range(max_ticks):
+            with self.db:
+                self.db.execute("BEGIN IMMEDIATE")
+                missions,cursor,_,_=self._read(portfolio_id)
+                pending=[(cursor+i)%len(missions) for i in range(len(missions))
+                         if key_for(missions[(cursor+i)%len(missions)]) not in deferred_now
+                         and self.impeto.report(key_for(missions[(cursor+i)%len(missions)]))["status"] not in TERMINAL]
+                if not pending:break
+                idx=pending[0];m=missions[idx]
+                try:
+                    translate,execute,lookup=services(json.loads(canonical(m)))
+                    replanner=replan_for(json.loads(canonical(m))) if replan_for is not None else None
+                    if replanner is not None and not callable(replanner):raise ValueError("replanner inválido")
+                except (ConnectionError,TimeoutError,sqlite3.OperationalError):
+                    k=key_for(m);deferred_now.add(k)
+                    self.db.execute("INSERT OR REPLACE INTO deferred VALUES(?,?,?)",(portfolio_id,k,"serviço temporariamente indisponível"))
+                    self.db.execute("UPDATE portfolios SET cursor=?,ticks=ticks+1 WHERE id=?",((idx+1)%len(missions),portfolio_id))
+                    continue
+                self.impeto.run(m,translate,execute,lookup=lookup,resume=True,max_steps=quantum,replanner=replanner)
+                self.db.execute("DELETE FROM deferred WHERE portfolio=? AND mission=?",(portfolio_id,key_for(m)))
+                self.db.execute("UPDATE portfolios SET cursor=?,ticks=ticks+1 WHERE id=?",((idx+1)%len(missions),portfolio_id))
+        return self.report(portfolio_id)
