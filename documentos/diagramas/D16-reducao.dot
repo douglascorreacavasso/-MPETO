@@ -1,0 +1,29 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad="0.15",nodesep="0.32",ranksep="0.40"];
+node [shape=box,style="rounded,filled",fillcolor="#edf4f8",color="#384d60",penwidth=1.2,fontname="DejaVu Sans",fontsize=14,margin="0.14,0.10"];
+edge [color="#395266",fontname="DejaVu Sans",fontsize=11,arrowsize=0.75];
+a [label="Journal durável\n+ fase da busca",shape=box];
+b [label="Reduzir match / esgotamento\nsem nova I/O",shape=box];
+c [label="Missão terminal?",shape=diamond];
+d [label="Cancelar ou prazo\nesgotado?",shape=diamond];
+e [label="Fechar pendentes; despacho\nsem recibo = uncertain",shape=box];
+f [label="Reduzir bloqueios transitivos\naté ponto fixo",shape=box];
+g [label="Quantum e tarefa apta?",shape=diamond];
+h [label="Pausar se restar trabalho;\nfechar se todos terminais",shape=box];
+i [label="Escolher: reconciliação,\nprioridade, ID; despachar",shape=box];
+j [label="Relatório final\npor estado organizado",shape=box];
+k [label="Persistir retorno D15",shape=box];
+a -> b [label=""];
+b -> c [label=""];
+c -> j [label="sim"];
+c -> d [label="não"];
+d -> e [label="sim"];
+e -> j [label=""];
+d -> f [label="não"];
+f -> g [label=""];
+g -> h [label="não"];
+h -> j [label=""];
+g -> i [label="sim"];
+i -> k [label=""];
+k -> a [label=""];
+}

@@ -174,3 +174,9 @@ Consultar [arquitetura lógica consolidada](ARQUITETURA-LOGICA-D14.md), [telas](
 D13 podia transformar uma falha de observação em busca esgotada, além de descartar uma prova válida cujo valor não satisfez a meta. D15 separa o resultado do adaptador da decisão sobre o objetivo e mantém a evidência negativa válida no journal.
 
 [Word com desenho](ARQUITETURA-D15.docx), [regras lógicas](ARQUITETURA-LOGICA-D15.md), [evidência](VERIFICACAO-D15.md). Maquetes D14 preservadas. Prioridade: validar lógica e continuidade antes de ampliar capacidades.
+
+## D16 — coerência de metas e redução
+
+Recusar contradições de metas antes do registro; reduzir bloqueios transitivos e decidir a busca na fronteira do quantum, prazo e cancelamento sem despachar novas ações.
+
+[Word com desenhos](ARQUITETURA-D16.docx), [arquitetura lógica](ARQUITETURA-LOGICA-D16.md), [evidência](VERIFICACAO-D16.md). Sem ampliar capacidades; maquetes D14 e provas D15 preservadas.

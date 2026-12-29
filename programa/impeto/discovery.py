@@ -92,7 +92,7 @@ def expand(impeto, key, token, mission, end, proposer=None, replanner=None):
     db = impeto.db
     phase = db.execute("SELECT phase FROM discovery WHERE mission=?", (key,)).fetchone()[0]
     if phase == "discovering":
-        seed = db.execute("""SELECT t.state,j.evidence FROM tasks t JOIN journal j ON t.mission=j.mission AND t.id=j.task
+        seed = db.execute("""SELECT t.state,j.evidence,j.reason FROM tasks t JOIN journal j ON t.mission=j.mission AND t.id=j.task
             WHERE t.mission=? AND t.id=?""", (key, SEED)).fetchone()
         if seed[0] != "succeeded":
             if seed[0] in {"failed","blocked","uncertain","cancelled"}:
@@ -101,6 +101,7 @@ def expand(impeto, key, token, mission, end, proposer=None, replanner=None):
                     # Uma listagem vazia comprovada encerra a busca; falha de
                     # observação ou incerteza não prova ausência de candidatos.
                     empty = (seed[0]=="failed" and seed[1] is not None
+                             and seed[2]=="observação válida; critério não satisfeito"
                              and json.loads(seed[1])=={"entries":[]})
                     phase = "cancelled" if seed[0]=="cancelled" else "exhausted" if empty else "blocked"
                     db.execute("UPDATE discovery SET phase=? WHERE mission=?",(phase,key))
@@ -153,10 +154,12 @@ def expand(impeto, key, token, mission, end, proposer=None, replanner=None):
                 proposed=(names[:cursor]+tail,source)
         with db:
             impeto._fence(key,token)
-            if time.time()>=end or db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
-                return
             if pool is not None:
                 names,cursor=json.loads(pool[0]),pool[1]
+                # Se toda a seleção já foi observada, decidir por prova
+                # existente. Somente abrir nova onda depende de tempo/stop.
+                if cursor<len(names) and (time.time()>=end or db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]):
+                    return
                 if proposed is not None:
                     names,source=proposed
                     db.execute("INSERT INTO discovery_replans VALUES(?,?,?,?)",(key,cursor,source,digest(names[cursor:])))

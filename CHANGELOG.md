@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.1.0-d16.candidate.1 — 28/12/2026
+
+- Recusar contradições de metas antes do registro; reduzir bloqueios transitivos e decidir a busca na fronteira do quantum, prazo e cancelamento sem despachar novas ações.
+- 20 novos casos na tríade; sem nova capacidade, schema, banco ou tela. Word D16 com desenho e fontes DOT/Mermaid.
+
 ## 0.1.0-d15.candidate.1 — 28/12/2026
 
 - D13 podia transformar uma falha de observação em busca esgotada, além de descartar uma prova válida cujo valor não satisfez a meta. D15 separa o resultado do adaptador da decisão sobre o objetivo e mantém a evidência negativa válida no journal.

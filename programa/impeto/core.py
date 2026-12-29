@@ -7,6 +7,7 @@ import uuid
 from .protocolo import canonical, digest, validate
 from .discovery import search_spec, discovery_seed, expand
 from .proof import receipt_correlated, verified_observation
+from .goal_logic import goal_conflict
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\Z")
 TERMINAL = {"succeeded", "failed", "blocked", "cancelled", "uncertain", "skipped"}
@@ -65,6 +66,10 @@ def plan(mission, *, dependencies=None, priorities=None):
         if cap not in mission["allowed_capabilities"] or "read_only" not in mission["allowed_effects"]:
             raise PermissionError("critério fora das capacidades autorizadas")
         tasks.append({"id": f"task-{index+1:03d}", "instruction": instruction, "capability": cap, "criterion": criterion})
+    if spec is None:
+        conflict = goal_conflict(criteria)
+        if conflict is not None:
+            raise ValueError(f"critérios incompatíveis: {conflict[0]} e {conflict[1]}")
     if len(tasks) > mission["budget"]["max_tasks"]:
         raise ValueError("lista ultrapassa orçamento")
     dependencies = {} if dependencies is None else dependencies
@@ -264,7 +269,7 @@ class Impeto:
             phase,eligible,selected,proposal,found_task,found_path=search
             if phase=="matched": status="completed"
             elif phase=="cancelled": status="cancelled"
-            elif phase in ("blocked","exhausted") or (phase=="discovering" and states[0] in TERMINAL-{"succeeded"}):
+            elif phase in ("blocked","exhausted"):
                 status="closed_incomplete"
             else: status="paused"
             out["status"]=status
@@ -372,13 +377,46 @@ class Impeto:
             self.db.execute("""UPDATE tasks SET state=CASE WHEN state='dispatching' THEN 'uncertain' ELSE ? END
                 WHERE mission=? AND state NOT IN ('succeeded','failed','blocked','cancelled','uncertain','skipped')""", (state,key))
 
-            self.db.execute("UPDATE discovery SET phase=? WHERE mission=? AND phase NOT IN ('matched','exhausted')",(state,key))
+            self.db.execute("UPDATE discovery SET phase=? WHERE mission=? AND phase NOT IN ('matched','exhausted','blocked','cancelled')",(state,key))
+
+    def _reduce_dependencies(self, key, token):
+        """Fechar bloqueios transitivos sem consumir quantum ou chamar workers."""
+        while True:
+            rows = self.db.execute("SELECT id,body,state FROM tasks WHERE mission=?", (key,)).fetchall()
+            states = {tid:s for tid,_,s in rows}
+            outstanding = [(_normalize(body),s) for _,body,s in rows if s not in TERMINAL]
+            blocked = [(t,s) for t,s in outstanding
+                       if any(states[d] in TERMINAL - {"succeeded"} for d in t["depends_on"])]
+            if not blocked:
+                return outstanding, states
+            for t,s in blocked:
+                # Um despacho anterior sem recibo jamais vira uma falha certa.
+                self._finish(key,token,t["id"],"uncertain" if s=="dispatching" else "blocked",
+                             "predecessor não satisfeito")
+
+    def _settle(self, key, token, mission, end, proposer, replanner):
+        """Redução da fila: concluir por prova já obtida, parar ou liberar aptas.
+        O quantum limita trabalho externo, não as transições internas.
+        """
+        with self.db:
+            self._fence(key, token)
+        # expand resolve match/terminalidade previamente observados mesmo se
+        # houve parada; nunca materializa nova onda após cancelamento/prazo.
+        expand(self,key,token,mission,end,proposer,replanner)
+        if self.report(key)["status"] != "paused":
+            return [], {}
+        cancelled = self.db.execute("SELECT cancelled FROM controls WHERE mission=?", (key,)).fetchone()[0]
+        if cancelled or time.time() >= end:
+            self._abandon(key,token,"cancelled" if cancelled else "blocked",
+                          "cancelamento solicitado" if cancelled else "prazo da missão esgotado")
+            return [], {}
+        return self._reduce_dependencies(key,token)
 
     def run(self, mission, interpret, execute, *, resume=False, max_steps=None, dependencies=None, priorities=None, lookup=None, proposer=None, replanner=None):
         """Loop finito. Callbacks locais confiáveis; repetição só de leitura idempotente."""
-        key = self.register(mission, dependencies=dependencies, priorities=priorities)
         if max_steps is not None and (type(max_steps) is not int or max_steps < 1):
             raise ValueError("max_steps inválido")
+        key = self.register(mission, dependencies=dependencies, priorities=priorities)
         current = self.report(key)
         if current["status"] != "paused":
             return current
@@ -388,25 +426,9 @@ class Impeto:
         steps = 0
         try:
             while max_steps is None or steps < max_steps:
-                with self.db:
-                    self._fence(key,token)
-                    cancelled = self.db.execute("SELECT cancelled FROM controls WHERE mission=?", (key,)).fetchone()[0]
-                if cancelled or time.time() >= end:
-                    self._abandon(key,token,"cancelled" if cancelled else "blocked",
-                                  "cancelamento solicitado" if cancelled else "prazo da missão esgotado")
-                    break
-                expand(self,key,token,mission,end,proposer,replanner)
-                rows = self.db.execute("SELECT id,body,state FROM tasks WHERE mission=?", (key,)).fetchall()
-                states = {tid:s for tid,_,s in rows}
-                outstanding = [(_normalize(body),state) for _,body,state in rows if state not in TERMINAL]
+                outstanding, states = self._settle(key,token,mission,end,proposer,replanner)
                 if not outstanding:
                     break
-                # Bloqueio transitivo, continuando tarefas independentes.
-                blocked = [t for t,s in outstanding if any(states[d] in TERMINAL - {"succeeded"} for d in t["depends_on"])]
-                if blocked:
-                    for t in blocked:
-                        self._finish(key,token,t["id"],"blocked","predecessor não satisfeito")
-                    continue
                 ready = [(t,s) for t,s in outstanding if all(states[d]=="succeeded" for d in t["depends_on"])]
                 if not ready:
                     raise RuntimeError("DAG registrado sem tarefa executável")
@@ -461,9 +483,8 @@ class Impeto:
                 outcome, reason, receipt, evidence = classify_outcome(
                     cmd, recovered, task, within_deadline=time.time() < end)
                 self._finish(key,token,tid,outcome,reason,receipt,evidence)
-            # Materializar a expansão/match mesmo quando max_steps terminou.
-            if time.time()<end and not self.db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
-                expand(self,key,token,mission,end,proposer,replanner)
+            # Mesmo na fronteira exata do quantum, fechar decisões internas.
+            self._settle(key,token,mission,end,proposer,replanner)
             return self.report(key)
         finally:
             with self.db:
