@@ -1,0 +1,88 @@
+{
+  "adapter": "posix-readonly-d8",
+  "capabilities": 6,
+  "criteria": 8,
+  "executed": true,
+  "files_unchanged": true,
+  "homologated": false,
+  "interpretations": 8,
+  "journal": 8,
+  "no_reexecution": true,
+  "platform": "posix",
+  "process_crash_exit": 73,
+  "receipts": 8,
+  "recovered_by_lookup": true,
+  "reservations": {
+    "abandoned": 1,
+    "deferred": 1,
+    "settled": 8
+  },
+  "ticks": 10,
+  "timeline": [
+    {
+      "capabilities": 6,
+      "phase": "prepare",
+      "preview": 8,
+      "receipts": 0
+    },
+    {
+      "phase": "start",
+      "ticks": 2,
+      "trace": {
+        "execute": [
+          "task-001",
+          "task-002"
+        ],
+        "lookup": [],
+        "translate": [
+          "task-001",
+          "task-002"
+        ]
+      }
+    },
+    {
+      "dispatching": "task-003",
+      "exit_code": 73,
+      "expires": 1798566256.8127813,
+      "inflight": 3,
+      "lease_gate": true,
+      "phase": "inspect",
+      "reserved_steps": 3
+    },
+    {
+      "phase": "recover-outage",
+      "ticks": 4,
+      "trace": {
+        "execute": [],
+        "lookup": [
+          "task-003"
+        ],
+        "translate": []
+      }
+    },
+    {
+      "phase": "finish",
+      "ticks": 10,
+      "trace": {
+        "execute": [
+          "task-004",
+          "task-005",
+          "task-006",
+          "task-007",
+          "task-008"
+        ],
+        "lookup": [
+          "task-003"
+        ],
+        "translate": [
+          "task-004",
+          "task-005",
+          "task-006",
+          "task-007",
+          "task-008"
+        ]
+      },
+      "verified": 8
+    }
+  ]
+}

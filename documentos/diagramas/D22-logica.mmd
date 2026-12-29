@@ -1,0 +1,23 @@
+flowchart TD
+    a["Missão + catálogo; prévia e gate"]
+    b["2 tarefas concluídas; pausa"]
+    c["Reserva 3; commit do Executor"]
+    d["Queda real: exit 73"]
+    e["Parada confirmada + lease expirado?"]
+    f["Não: manter reserva e despacho"]
+    g["Sim: reconciliar; sem reembolso"]
+    h["Lookup disponível?"]
+    i["Não: manter dispatching"]
+    j["Sim: verificar recibo; avançar 4–8"]
+    k["8 provas; fechar carteira"]
+    a --> b
+    b --> c
+    c --> d
+    d --> e
+    e -->|Não| f
+    e -->|Sim| g
+    g --> h
+    h -->|Não| i
+    i -->|Retomar| h
+    h -->|Sim| j
+    j --> k

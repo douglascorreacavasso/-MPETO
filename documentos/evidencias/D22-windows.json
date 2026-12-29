@@ -1,0 +1,95 @@
+{
+  "native_ok": true,
+  "native_status": "success",
+  "run_id": 52577969251,
+  "tested_sha": "15d9af7423dbf49cb8c5b4335a05e2cb2e56c043",
+  "job_id": 162687093764,
+  "native_result": {
+    "adapter": "windows-readonly-d21-candidate",
+    "capabilities": 6,
+    "criteria": 8,
+    "executed": true,
+    "files_unchanged": true,
+    "homologated": false,
+    "interpretations": 8,
+    "journal": 8,
+    "no_reexecution": true,
+    "platform": "nt",
+    "process_crash_exit": 73,
+    "receipts": 8,
+    "recovered_by_lookup": true,
+    "reservations": {
+      "abandoned": 1,
+      "deferred": 1,
+      "settled": 8
+    },
+    "ticks": 10,
+    "timeline": [
+      {
+        "capabilities": 6,
+        "phase": "prepare",
+        "preview": 8,
+        "receipts": 0
+      },
+      {
+        "phase": "start",
+        "ticks": 2,
+        "trace": {
+          "execute": [
+            "task-001",
+            "task-002"
+          ],
+          "lookup": [],
+          "translate": [
+            "task-001",
+            "task-002"
+          ]
+        }
+      },
+      {
+        "dispatching": "task-003",
+        "exit_code": 73,
+        "expires": 1798566367.3409538,
+        "inflight": 3,
+        "lease_gate": true,
+        "phase": "inspect",
+        "reserved_steps": 3
+      },
+      {
+        "phase": "recover-outage",
+        "ticks": 4,
+        "trace": {
+          "execute": [],
+          "lookup": [
+            "task-003"
+          ],
+          "translate": []
+        }
+      },
+      {
+        "phase": "finish",
+        "ticks": 10,
+        "trace": {
+          "execute": [
+            "task-004",
+            "task-005",
+            "task-006",
+            "task-007",
+            "task-008"
+          ],
+          "lookup": [
+            "task-003"
+          ],
+          "translate": [
+            "task-004",
+            "task-005",
+            "task-006",
+            "task-007",
+            "task-008"
+          ]
+        },
+        "verified": 8
+      }
+    ]
+  }
+}
