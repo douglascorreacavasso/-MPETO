@@ -1,0 +1,50 @@
+name: Windows D26 - confirmação BIM/Gerente e tríade
+on:
+  push:
+    branches:
+      - candidate/triade-d1-20261228
+    paths:
+      - '.github/workflows/windows-d26.yml'
+      - 'exemplos/triade_d26_lab.py'
+      - 'programa/impeto/gerente.py'
+      - 'testes/test_integracao_d26.py'
+permissions:
+  contents: read
+jobs:
+  native-confirmation:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: IMPETO
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXEGESE
+          ref: 5d1489bfecd0cce462cc25662de971194d08bbee
+          path: EXEGESE
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXECUTOR-UNIVERSAL
+          ref: 2dd3ddf7a239d3dab62a7f2ad6c416fa671e4fbd
+          path: EXECUTOR-UNIVERSAL
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/BIM---o-Jarvis
+          ref: cd13ac2ff1d264542b6c9f92df2fb2ae3e70a26b
+          path: BIM-source
+          sparse-checkout: |
+            PROGRAMA/bat/bim_gerente.py
+            PROGRAMA/bat/bim_acoes.py
+            PROGRAMA/bat/bim_maestro.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r IMPETO/testes/requirements.txt
+      - run: python -c "import subprocess,pathlib; p=pathlib.Path('host-exact'); p.mkdir(); [(p/n).write_bytes(subprocess.check_output(['git','-C','BIM-source','show','cd13ac2ff1d264542b6c9f92df2fb2ae3e70a26b:PROGRAMA/bat/'+n])) for n in ('bim_gerente.py','bim_acoes.py','bim_maestro.py')]"
+      - run: python IMPETO/exemplos/triade_d26_lab.py --allow-lab --profile windows --host-dir host-exact --repeat-revoke 5

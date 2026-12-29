@@ -84,3 +84,79 @@ class GerenteHandoff:
         return {"event":event,"event_id":event["id"],"status":r["portfolio"]["status"],
                 "enabled":r["enabled"],"budget":r["portfolio"]["budget"],
                 "mission":r["portfolio"]["missions"][0]}
+
+
+class GerenteHost:
+    """D26: sessão local explicitamente provisionada; sem mapeamento por texto.
+
+    A fábrica e o serviço D12 já configurado pertencem ao operador confiável.
+    A sessão liga UMA ficha completa e UMA missão pré-aprovada; não instala workers.
+    """
+    def __init__(self,service,factory,pedido,mission,*,approved=False):
+        from .local_service import LocalEventService
+        if approved is not True:raise PermissionError("provisionamento explícito exigido")
+        if not isinstance(service,LocalEventService) or not callable(factory):
+            raise ValueError("serviço/fábrica local D12 exigidos")
+        self._service=service;self._factory=factory
+        self._pedido=_pedido(pedido);validate("mission",mission)
+        self._mission=json.loads(canonical(mission))
+        self._proof=self._review()
+
+    def _context(self):
+        from contextlib import contextmanager
+        from .service_panel import ServicePanel
+        @contextmanager
+        def open_context():
+            broker,_,close=self._factory()
+            try:
+                report=self._service.report()
+                cfg=report["config"]
+                panel=ServicePanel(self._service.path,self._service.id).snapshot(broker)
+                if panel["rule"]!=cfg["rule"] or panel["portfolio"]!=cfg["portfolio"]:
+                    raise PermissionError("configuração de serviço divergente")
+                yield GerenteHandoff(broker,cfg["rule"]),report
+            finally:close()
+        return open_context()
+
+    def _review(self):
+        with self._context() as (h,s):
+            p=h.review(self._pedido,self._mission)
+            revision=digest({"handoff":p["revision"],"service":s["id"],
+                             "service_db":self._service.path,"config":s["config"]})
+            return {**p,"handoff_revision":p["revision"],"revision":revision,
+                    "service":s["id"],"service_config":s["config"]}
+
+    def review(self):
+        p=self._review()
+        if p!=self._proof:raise PermissionError("vínculo do host mudou")
+        return json.loads(canonical(p))
+
+    def status(self):
+        with self._context() as (h,s):
+            if s["config"]!=self._proof["service_config"]:
+                raise PermissionError("configuração mudou")
+            event=h.observe(self._pedido,self._mission,self._proof["handoff_revision"])
+            # Estados de serviço e missão são observações locais, não transação distribuída.
+            return {"event":event,"service":s}
+
+    def confirm(self,revision,*,approved=False):
+        if approved is not True:raise PermissionError("confirmação explícita exigida")
+        p=self.review()
+        if revision!=p["revision"]:raise PermissionError("revisão divergente")
+        with self._context() as (h,s):
+            if s["config"]!=p["service_config"]:raise PermissionError("configuração mudou")
+            before=h.observe(self._pedido,self._mission,p["handoff_revision"])
+            if before["status"]=="not_admitted" and s["state"]!="configured":
+                raise PermissionError("serviço sem início autorizado disponível")
+            admission=h.submit(self._pedido,self._mission,p["handoff_revision"],approved=True)
+            observation=h.observe(self._pedido,self._mission,p["handoff_revision"])
+        start_error=False
+        # Reenvio explícito pode iniciar só um evento ainda enfileirado em serviço
+        # nunca iniciado. Parada, falha ou interrupção exigem recuperação D12/D8.
+        if observation["event"]["state"]=="queued" and s["state"]=="configured":
+            try:self._service.start(self._factory,approved=True)
+            except Exception:
+                # O sinal pode estar duravelmente admitido mesmo que o início falhe.
+                # Nunca afirmar que começou, nunca apagar ou reenfileirar o evento.
+                start_error=True
+        return {"admission":admission,"start_error":start_error,**self.status()}
