@@ -1,0 +1,10 @@
+flowchart TD
+A[Ficha BIM + missão explícita] --> B[review: valida e correlaciona]
+B --> C{Aprovação e revisão exata?}
+C -- Não --> N[Recusar sem admissão]
+C -- Sim --> D[submit: broker signal]
+D --> E{Evento novo dentro da quota?}
+E -- Não --> F[Duplicado ou recusado]
+E -- Sim --> G[LocalEventService existente]
+G --> H[EXEGESE + Executor]
+H --> I[observe: evento + missão + prova]
