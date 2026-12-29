@@ -82,14 +82,20 @@ class LocalEventService:
                 r["portfolio_id"]!=cfg["portfolio"] or digest(r["policy"])!=cfg["rule_sha256"]):
                 raise PermissionError("fábrica fora da configuração")
             while True:
+                # Observar mudanças externas entre polls: não usar snapshot antigo
+                # para decidir se um novo poll pode ser reservado.
+                r=broker.report(cfg["rule"])
                 with closing(self._db()) as db,db:
                     db.execute("BEGIN IMMEDIATE")
                     _,_,current,polls,stop,_=self._row(db)
                     if current!=owner:return
                     if stop:state,reason="stopped","operator_stop";break
-                    if not r["enabled"]:state,reason="finished","rule_revoked";break
                     if r["portfolio"]["budget"]["inflight"]:raise LeaseBusy("reserva pendente; reconciliar D8")
+                    if not r["enabled"]:
+                        broker.settle_idle(cfg["rule"])
+                        state,reason="finished","rule_revoked";break
                     if r["portfolio"]["status"] in ("completed","cancelled","closed_incomplete") or r["portfolio"]["budget"]["exhausted"]:
+                        broker.settle_idle(cfg["rule"])
                         state,reason="finished","portfolio_terminal";break
                     if len(r["events"])>=r["policy"]["max_events"] and all(e["state"] in ("closed","revoked") for e in r["events"]):
                         state,reason="finished","event_quota_closed";break

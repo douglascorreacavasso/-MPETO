@@ -57,6 +57,15 @@ def recover(port,portfolio,reservation_id,confirmed_stopped):
         if control and control[0] and control[1]>time.time():raise LeaseBusy("lease da missão ainda ativa")
         port.db.execute("UPDATE reservations SET state='abandoned' WHERE id=?",(reservation_id,))
 
+def _event_admitted(db,portfolio,aid):
+    """Gate de cada reserva, na mesma transação do orçamento.
+    Revogar não desfaz a reserva já admitida e não cancela a missão.
+    """
+    if aid is None or not aid.startswith("evt-"):return True
+    return db.execute("""SELECT 1 FROM local_events e JOIN event_rules r ON r.id=e.rule
+        WHERE r.portfolio=? AND e.activation=? AND e.state='running' AND r.enabled=1""",
+        (portfolio,aid)).fetchone() is not None
+
 def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for,activation_id=None):
     from .supervisor import begin,cancelled,reconcile,estimate
     from .activation import guard,remaining as activation_remaining,consume
@@ -66,6 +75,7 @@ def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for,activation
     with db:
         db.execute("BEGIN IMMEDIATE")
         missions,_,started,_=port._read(portfolio)
+        if not _event_admitted(db,portfolio,activation_id):return port.report(portfolio)
         guard(db,portfolio,activation_id)
         if budget_report(db,portfolio,missions)["inflight"]:raise LeaseBusy("reserva pendente: reconciliar antes de retomar")
         if started and not resume:raise PermissionError("retomada de carteira exige autorização")
@@ -79,7 +89,7 @@ def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for,activation
         with db:
             db.execute("BEGIN IMMEDIATE")
             missions,cursor,_,_=port._read(portfolio)
-            if cancelled(db,portfolio):break
+            if cancelled(db,portfolio) or not _event_admitted(db,portfolio,activation_id):break
             guard(db,portfolio,activation_id)
             if not activation_remaining(db,portfolio,activation_id):break
             b=budget_report(db,portfolio,missions)

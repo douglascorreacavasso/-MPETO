@@ -71,13 +71,53 @@ class EventSupervisor:
                 raise PermissionError("evento não autorizado")
             accepted=self._enqueue(rid,portfolio,p,event_id)
         return accepted
+    def _settle_idle_locked(self,rid,portfolio,enabled):
+        """Fechar metadados de evento/sessão, não tarefas ou reservas.
+        Chamado sob BEGIN IMMEDIATE da carteira. Reserva pendente ou owner
+        presente impede fechamento; confirmação/reconciliação D8/D9 permanece.
+        """
+        from .portfolio import TERMINAL
+        r=self.port.report(portfolio)
+        if r["budget"]["inflight"] or any(m["owner_present"] for m in r["supervision"]["missions"]):
+            return r
+        terminal=r["status"] in TERMINAL
+        exhausted=r["budget"]["exhausted"]
+        events=self.db.execute("""SELECT id,activation,state FROM local_events
+            WHERE rule=? AND state IN ('queued','running')""",(rid,)).fetchall()
+        for event_id,aid,state in events:
+            session=self.db.execute("SELECT state FROM activations WHERE portfolio=? AND id=?",
+                                    (portfolio,aid)).fetchone()
+            if terminal:new,reason="closed",r["status"]
+            elif not enabled:new,reason="revoked","rule_revoked"
+            elif exhausted:new,reason="closed","budget_exhausted"
+            elif state=="running" and session and session[0]=="closed":
+                new,reason="closed",r["status"]
+            else:continue
+            # Nunca fechar sessão de outra regra/carteira ou ativação manual.
+            self.db.execute("UPDATE activations SET state='closed' WHERE portfolio=? AND id=? AND state='open'",
+                            (portfolio,aid))
+            self.db.execute("""UPDATE local_events SET state=?,reason=?,closed_at=?
+                WHERE rule=? AND id=? AND state=?""",(new,reason,time.time(),rid,event_id,state))
+        return r
+
+    def settle_idle(self,rid):
+        """Reconciliação sem novos polls, reservas, tradução ou execução."""
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            portfolio,_,enabled=self._rule(rid)
+            self._settle_idle_locked(rid,portfolio,enabled)
+        return self.report(rid)
+
     def poll(self,rid,services,*,replan_for=None):
         """Cada poll no máximo um evento e chunk_ticks; autorização vem da regra local."""
         from .activation import active
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             portfolio,p,enabled=self._rule(rid)
-            if not enabled:return self.report(rid)
+            settled=self._settle_idle_locked(rid,portfolio,enabled)
+            if enabled and settled["budget"]["inflight"]:raise LeaseBusy("reserva pendente: reconciliar antes de retomar")
+            if not enabled or settled["status"] in ("completed","cancelled","closed_incomplete") or settled["budget"]["exhausted"]:
+                return self.report(rid)
             if p["mode"]=="clock" and time.time()>=p["not_before"]:
                 self._enqueue(rid,portfolio,p,"clock-once")
             row=self.db.execute("""SELECT id,activation,state FROM local_events WHERE rule=?
@@ -89,23 +129,25 @@ class EventSupervisor:
             if state=="queued":
                 self.db.execute("UPDATE local_events SET state='running',claimed_at=? WHERE rule=? AND id=?",(time.time(),rid,event_id))
         # Se o processo cair após o claim, o ID determinístico reanexa à mesma sessão.
-        if not self._rule(rid)[2]:return self.report(rid)
-        result=self.port.activate(portfolio,aid,services,approved=True,resume=existing is not None,
-              tick_limit=p["tick_limit"],quantum=p["quantum"],chunk_ticks=p["chunk_ticks"],replan_for=replan_for,_event_rule=rid)
-        if result["activation"]["state"]=="closed":
-            with self.db:
-                self.db.execute("BEGIN IMMEDIATE")
-                self.db.execute("UPDATE local_events SET state='closed',reason=?,closed_at=? WHERE rule=? AND id=? AND state='running'",
-                                (result["status"],time.time(),rid,event_id))
-        return self.report(rid)
+        if not self._rule(rid)[2]:return self.settle_idle(rid)
+        try:
+            self.port.activate(portfolio,aid,services,approved=True,resume=existing is not None,
+                  tick_limit=p["tick_limit"],quantum=p["quantum"],chunk_ticks=p["chunk_ticks"],replan_for=replan_for,_event_rule=rid)
+        except (PermissionError,LeaseBusy):
+            # Outra conexão pode revogar/fechar entre claim e ativação.
+            # Só converte a corrida observada; outros erros permanecem visíveis.
+            row=self.db.execute("SELECT state FROM local_events WHERE rule=? AND id=?",(rid,event_id)).fetchone()
+            if self._rule(rid)[2] and (row is None or row[0]=="running"):raise
+        return self.settle_idle(rid)
     def revoke(self,rid,*,approved=False):
         """Revoga futuras admissões; para interromper missão em curso, use cancel D9."""
         if approved is not True:raise PermissionError("revogação exige autorização")
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
-            self._rule(rid)
+            portfolio,_,_=self._rule(rid)
             self.db.execute("UPDATE event_rules SET enabled=0 WHERE id=?",(rid,))
             self.db.execute("UPDATE local_events SET state='revoked',reason='rule_revoked',closed_at=? WHERE rule=? AND state='queued'",(time.time(),rid))
+            self._settle_idle_locked(rid,portfolio,False)
         return self.report(rid)
     def report(self,rid):
         portfolio,p,enabled=self._rule(rid)
