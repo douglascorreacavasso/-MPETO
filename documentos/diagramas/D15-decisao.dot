@@ -1,0 +1,25 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.18", nodesep="0.40", ranksep="0.42", fontname="DejaVu Sans"];
+node [shape=box, style="rounded,filled", fillcolor="#edf4f8", color="#384d60", penwidth=1.3,fontname="DejaVu Sans",fontsize=14,margin="0.18,0.12"];
+edge [color="#395266", fontname="DejaVu Sans",fontsize=10, arrowsize=0.75];
+a [label="Receber retorno do Executor",shape=box];
+b [label="Recibo correlacionado\ne prova válida?",shape=diamond];
+c [label="Estado explícito sem efeito?",shape=diamond];
+d [label="Critério e prazo\nsatisfeitos?",shape=diamond];
+e [label="succeeded\nGuardar prova",shape=box];
+f [label="failed\nGuardar prova negativa",shape=box];
+g [label="failed / blocked / cancelled\nGuardar recibo válido",shape=box];
+h [label="uncertain\nNão inventar prova",shape=box];
+i [label="Reavaliar DAG e busca\nContinuar independentes",shape=box];
+a -> b [label=""];
+b -> d [label="sucesso observado"];
+b -> c [label="demais retornos"];
+d -> e [label="sim"];
+d -> f [label="não"];
+c -> g [label="sim"];
+c -> h [label="não / incerto"];
+e -> i [label=""];
+f -> i [label=""];
+g -> i [label=""];
+h -> i [label=""];
+}

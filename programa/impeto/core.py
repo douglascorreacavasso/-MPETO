@@ -6,6 +6,7 @@ import time
 import uuid
 from .protocolo import canonical, digest, validate
 from .discovery import search_spec, discovery_seed, expand
+from .proof import receipt_correlated, verified_observation
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\Z")
 TERMINAL = {"succeeded", "failed", "blocked", "cancelled", "uncertain", "skipped"}
@@ -117,53 +118,62 @@ def command_matches(mission, task, cmd):
         and cmd["postconditions"] == [{"predicate_id": verifier, "arguments": inputs}])
 
 def verified(cmd, receipt, evidence, task):
-    validate("result", receipt)
-    for key in ("command_id", "mission_id", "task_id", "scope"):
-        if receipt[key] != cmd[key]:
-            return False
-    if (receipt["fixture"] or receipt["status"] != "succeeded" or
-        receipt["command_sha256"] != digest(cmd) or receipt["verification"]["verifier"] != cmd["verifier"] or
-        not isinstance(evidence, dict)):
+    """Prova da operação E satisfação do critério; nunca confundir as duas."""
+    if (cmd["capability"] != task["capability"] or cmd["task_id"] != task["id"]
+        or cmd["inputs"] != expected_inputs(task) or not verified_observation(cmd, receipt, evidence)):
         return False
-    h = digest(evidence)
-    v = receipt["verification"]
-    if (v.get("evidence_sha256") != h or
-        v["checks"] != [{"predicate_id": cmd["verifier"], "passed": True, "evidence_ref": "sha256:" + h}]):
-        return False
-    args = task["criterion"]["arguments"]
-    if task["capability"] == "files.list":
-        items = evidence.get("entries")
-        return (set(evidence) == {"entries"} and isinstance(items, list) and
-                all(isinstance(n, str) for n in items) and items == sorted(set(items)) and
-                args["min_count"] <= len(items) <= cmd["inputs"]["max_entries"])
-    if task["capability"] == "files.stat":
-        return (set(evidence) == {"path", "bytes"} and evidence["path"] == args["path"]
-                and type(evidence["bytes"]) is int and (0<=evidence["bytes"]<=args["max_bytes"] if task["criterion"]["predicate_id"]=="files.stat.size_at_most" else evidence["bytes"] == args["bytes"]))
-    if task["capability"]=="files.text_count":
-        return (set(evidence)=={"path","matches","bytes","sha256"} and evidence["path"]==args["path"]
-                and type(evidence["matches"]) is int and type(evidence["bytes"]) is int
-                and args["min_count"]<=evidence["matches"]<=evidence["bytes"]<=1048576
-                and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
-    if task["capability"]=="files.text_stats":
-        return (set(evidence)=={"path","lines","words","chars","bytes","sha256"} and evidence["path"]==args["path"]
-                and all(type(evidence[k]) is int for k in ("lines","words","chars","bytes"))
-                and args["min_words"]<=evidence["words"]<=evidence["chars"]<=evidence["bytes"]<=1048576
-                and args["min_lines"]<=evidence["lines"]<=evidence["chars"]
-                and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
-    if task["capability"]=="files.word_count":
-        return (set(evidence)=={"path","words","bytes","sha256"} and evidence["path"]==args["path"]
-                and type(evidence["words"]) is int and type(evidence["bytes"]) is int
-                and args["min_words"]<=evidence["words"]<=evidence["bytes"]<=1048576
-                and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
-    if task["capability"]=="files.line_count":
-        return (set(evidence)=={"path","lines","bytes","sha256"} and evidence["path"]==args["path"]
-                and type(evidence["lines"]) is int and type(evidence["bytes"]) is int
-                and args["min_lines"]<=evidence["lines"]<=evidence["bytes"]<=1048576
-                and isinstance(evidence["sha256"],str) and bool(re.fullmatch("[a-f0-9]{64}",evidence["sha256"])))
-    return (set(evidence) == {"path", "sha256", "bytes"} and evidence["path"] == args["path"] and
-            isinstance(evidence["sha256"], str) and bool(re.fullmatch("[a-f0-9]{64}", evidence["sha256"])) and
-            type(evidence["bytes"]) is int and 0 <= evidence["bytes"] <= 1048576
-            and (task["criterion"]["predicate_id"]!="files.sha256.equals" or evidence["sha256"]==args["sha256"]))
+    pred = task["criterion"]["predicate_id"]
+    a = task["criterion"]["arguments"]
+    cap = task["capability"]
+    if cap == "files.list":
+        return pred == "files.list.contains_any" and len(evidence["entries"]) >= a["min_count"]
+    if cap == "files.stat":
+        return (evidence["bytes"] <= a["max_bytes"] if pred == "files.stat.size_at_most"
+                else pred == "files.stat.size_is" and evidence["bytes"] == a["bytes"])
+    if cap == "files.text_count":
+        return pred in ("files.text_count.at_least", "files.text_count.observed") and evidence["matches"] >= a["min_count"]
+    if cap == "files.line_count":
+        return pred in ("files.line_count.at_least", "files.line_count.observed") and evidence["lines"] >= a["min_lines"]
+    if cap == "files.word_count":
+        return pred == "files.word_count.at_least" and evidence["words"] >= a["min_words"]
+    if cap == "files.text_stats":
+        return (pred == "files.text_stats.at_least" and evidence["words"] >= a["min_words"]
+                and evidence["lines"] >= a["min_lines"])
+    if cap == "files.sha256":
+        return (pred == "files.sha256.verified" or
+                (pred == "files.sha256.equals" and evidence["sha256"] == a["sha256"]))
+    return False
+
+
+def classify_outcome(cmd, recovered, task, *, within_deadline):
+    """Decisão da missão a partir de retorno correlacionado.
+    Retém prova válida mesmo quando a meta não foi satisfeita; nunca aprende
+    de uma evidência inválida nem apresenta um efeito desconhecido como falha certa.
+    """
+    try:
+        receipt, evidence = recovered
+        if not receipt_correlated(cmd, receipt):
+            raise ValueError("recibo divergente")
+        status, effect = receipt["status"], receipt["effect_status"]
+        if status == "succeeded":
+            if not verified_observation(cmd, receipt, evidence):
+                raise ValueError("observação divergente")
+            if not within_deadline:
+                return "failed", "recibo verificado após o prazo", receipt, evidence
+            if verified(cmd, receipt, evidence, task):
+                return "succeeded", None, receipt, evidence
+            return "failed", "observação válida; critério não satisfeito", receipt, evidence
+        # Um retorno explícito sem prova de efeito não comprova um critério.
+        if evidence is not None or receipt["verification"]["status"] == "passed":
+            raise ValueError("estado e evidência incompatíveis")
+        if status == "uncertain" or effect == "unknown":
+            return "uncertain", "efeito não confirmado pelo executor", receipt, None
+        if effect == "none" and status in ("failed", "blocked", "cancelled"):
+            return status, "executor retornou " + status, receipt, None
+    except Exception:
+        pass
+    return "uncertain", "recibo ou evidência inválidos; resultado não confirmado", None, None
+
 
 def _normalize(body):
     t = json.loads(body)
@@ -448,13 +458,9 @@ class Impeto:
                     except Exception:
                         self._finish(key,token,tid,"uncertain","retorno do executor indeterminado")
                         continue
-                try:
-                    receipt,evidence = recovered
-                    ok = time.time() < end and verified(cmd,receipt,evidence,task)
-                except Exception:
-                    ok,receipt,evidence = False,None,None
-                self._finish(key,token,tid,"succeeded" if ok else "failed",
-                             None if ok else "critério ou evidência não comprovado",receipt if ok else None,evidence if ok else None)
+                outcome, reason, receipt, evidence = classify_outcome(
+                    cmd, recovered, task, within_deadline=time.time() < end)
+                self._finish(key,token,tid,outcome,reason,receipt,evidence)
             # Materializar a expansão/match mesmo quando max_steps terminou.
             if time.time()<end and not self.db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
                 expand(self,key,token,mission,end,proposer,replanner)

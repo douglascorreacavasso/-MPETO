@@ -98,7 +98,12 @@ def expand(impeto, key, token, mission, end, proposer=None, replanner=None):
             if seed[0] in {"failed","blocked","uncertain","cancelled"}:
                 with db:
                     impeto._fence(key,token)
-                    db.execute("UPDATE discovery SET phase=? WHERE mission=?",("cancelled" if seed[0]=="cancelled" else "exhausted",key))
+                    # Uma listagem vazia comprovada encerra a busca; falha de
+                    # observação ou incerteza não prova ausência de candidatos.
+                    empty = (seed[0]=="failed" and seed[1] is not None
+                             and json.loads(seed[1])=={"entries":[]})
+                    phase = "cancelled" if seed[0]=="cancelled" else "exhausted" if empty else "blocked"
+                    db.execute("UPDATE discovery SET phase=? WHERE mission=?",(phase,key))
             return
         if time.time()>=end or db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
             return
@@ -163,4 +168,7 @@ def expand(impeto, key, token, mission, end, proposer=None, replanner=None):
                         db.execute("INSERT INTO journal (mission,task) VALUES(?,?)",(key,tid))
                     db.execute("UPDATE discovery_pool SET names=?,cursor=? WHERE mission=?",(canonical(names),next_cursor,key))
                     return
-            db.execute("UPDATE discovery SET phase='exhausted' WHERE mission=? AND phase='candidates'",(key,))
+            # Esgotamento significa que todos os selecionados foram
+            # observados; não equivale a afirmar ausência em toda a raiz.
+            terminal_phase = "exhausted" if all(state=="succeeded" and ev for _,state,ev in rows) else "blocked"
+            db.execute("UPDATE discovery SET phase=? WHERE mission=? AND phase='candidates'",(terminal_phase,key))

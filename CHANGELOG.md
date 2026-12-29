@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.1.0-d15.candidate.1 — 28/12/2026
+
+- D13 podia transformar uma falha de observação em busca esgotada, além de descartar uma prova válida cujo valor não satisfez a meta. D15 separa o resultado do adaptador da decisão sobre o objetivo e mantém a evidência negativa válida no journal.
+- Coerência de prova e decisão; sem nova capacidade, schema, banco ou tela. 22 casos novos na tríade; documentação Word com desenho e fontes DOT/Mermaid.
+
 ## D14-design.1 — 28/12/2026 (somente documentação)
 
 - Arquitetura lógica consolidada: fluxo, estados, decisões, memória e integração; quatro diagramas e quatro maquetes estáticas em Word.
