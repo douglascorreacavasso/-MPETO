@@ -4,7 +4,7 @@ import sqlite3
 import time
 from fractions import Fraction
 from .protocolo import canonical
-from .core import LeaseBusy
+from .core import LeaseBusy,service_deferred,SERVICE_DEFERRED
 from .portfolio import key_for,TERMINAL
 
 def policy_body(policy,count):
@@ -125,11 +125,17 @@ def run(port,portfolio,services,*,resume,quantum,max_ticks,replan_for,activation
                 if db.execute("UPDATE reservations SET state='cancelled' WHERE id=? AND state='reserved'",(rid,)).rowcount!=1:
                     raise LeaseBusy("reserva substituída")
             break
-        port.impeto.run(m,translate,execute,lookup=lookup,resume=True,max_steps=steps,replanner=replanner)
+        result=port.impeto.run(m,translate,execute,lookup=lookup,resume=True,max_steps=steps,replanner=replanner)
+        waiting=service_deferred(result)
         with db:
             db.execute("BEGIN IMMEDIATE")
-            if db.execute("UPDATE reservations SET state='settled' WHERE id=? AND state='reserved'",(rid,)).rowcount!=1:
+            if db.execute("UPDATE reservations SET state=? WHERE id=? AND state='reserved'",
+                          ("deferred" if waiting else "settled",rid)).rowcount!=1:
                 raise LeaseBusy("reserva substituída")
-            db.execute("DELETE FROM deferred WHERE portfolio=? AND mission=?",(portfolio,k))
+            if waiting:
+                deferred_now.add(k)
+                db.execute("INSERT OR REPLACE INTO deferred VALUES(?,?,?)",(portfolio,k,SERVICE_DEFERRED))
+            else:
+                db.execute("DELETE FROM deferred WHERE portfolio=? AND mission=?",(portfolio,k))
             if policy_of(db,portfolio).get("learned_seconds"):capture(db,port.impeto,m)
     return reconcile(port,portfolio) if cancelled(db,portfolio) else port.report(portfolio)

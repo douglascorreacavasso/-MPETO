@@ -12,6 +12,17 @@ from .goal_logic import goal_conflict
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\Z")
 TERMINAL = {"succeeded", "failed", "blocked", "cancelled", "uncertain", "skipped"}
 LEASE_SECONDS = 60
+TRANSLATION_DEFERRED = "interpretador temporariamente indisponível"
+LOOKUP_DEFERRED = "consulta de recibo temporariamente indisponível"
+SERVICE_DEFERRED = "serviço temporariamente indisponível"
+
+
+def service_deferred(report):
+    """Motivo persistido de pausa, não conclusão nem autorização de retry."""
+    return (report["status"] == "paused" and any(
+        (t["state"],t["reason"]) in {("pending",TRANSLATION_DEFERRED),
+                                    ("dispatching",LOOKUP_DEFERRED)}
+        for t in report["tasks"]))
 
 class LeaseBusy(RuntimeError):
     pass
@@ -368,6 +379,12 @@ class Impeto:
             self.db.execute("UPDATE journal SET reason=?,evidence=? WHERE mission=? AND task=?",
                             (reason,canonical(evidence) if evidence is not None else None,key,tid))
 
+    def _defer(self, key, token, tid, reason):
+        # Somente anotação: manter estado, comando, tentativa e eventual prova.
+        with self.db:
+            self._fence(key, token)
+            self.db.execute("UPDATE journal SET reason=? WHERE mission=? AND task=?", (reason,key,tid))
+
     def _abandon(self, key, token, state, reason):
         with self.db:
             self._fence(key, token)
@@ -424,6 +441,7 @@ class Impeto:
         end = start + mission["budget"]["max_duration_seconds"]
         limit = mission["budget"]["max_attempts_per_task"]
         steps = 0
+        deferred_now = set()
         try:
             while max_steps is None or steps < max_steps:
                 outstanding, states = self._settle(key,token,mission,end,proposer,replanner)
@@ -432,16 +450,30 @@ class Impeto:
                 ready = [(t,s) for t,s in outstanding if all(states[d]=="succeeded" for d in t["depends_on"])]
                 if not ready:
                     raise RuntimeError("DAG registrado sem tarefa executável")
-                task,state = min(ready,key=lambda x:(x[1]!="dispatching",-x[0]["priority"],x[0]["id"]))
+                viable = [(t,s) for t,s in ready if t["id"] not in deferred_now]
+                if not viable:
+                    # Apta pelo DAG, mas aguardando serviço; não é deadlock.
+                    break
+                task,state = min(viable,key=lambda x:(x[1]!="dispatching",-x[0]["priority"],x[0]["id"]))
                 tid = task["id"]
                 saved, attempts = self.db.execute("SELECT command,attempts FROM journal WHERE mission=? AND task=?", (key,tid)).fetchone()
                 steps += 1
+                if attempts and not saved:
+                    self._finish(key,token,tid,"uncertain","despacho anterior sem comando persistido")
+                    continue
                 try:
                     cmd = json.loads(saved) if saved else (
                         interpret(mission,tid,task["instruction"],task["depends_on"]) if task["depends_on"]
                         else interpret(mission,tid,task["instruction"]))
                     if not command_matches(mission,task,cmd):
                         raise ValueError("comando divergente do plano")
+                except (ConnectionError, TimeoutError, sqlite3.OperationalError):
+                    if attempts:
+                        self._finish(key,token,tid,"uncertain","comando persistido não reconciliado")
+                    else:
+                        self._defer(key,token,tid,TRANSLATION_DEFERRED)
+                        deferred_now.add(tid)
+                    continue
                 except Exception:
                     self._finish(key,token,tid,"uncertain" if attempts else "failed","interpretação inválida ou comando divergente")
                     continue
@@ -450,7 +482,10 @@ class Impeto:
                     try:
                         recovered = lookup(cmd)
                     except (ConnectionError, TimeoutError, sqlite3.OperationalError):
-                        recovered = None
+                        # A ausência de resposta não equivale a lookup None.
+                        self._defer(key,token,tid,LOOKUP_DEFERRED)
+                        deferred_now.add(tid)
+                        continue
                     except Exception:
                         self._finish(key,token,tid,"uncertain","reconciliação recusada")
                         continue
@@ -464,7 +499,7 @@ class Impeto:
                             continue
                         if time.time() >= end:
                             continue
-                        self.db.execute("UPDATE journal SET command=?,attempts=attempts+1 WHERE mission=? AND task=?", (canonical(cmd),key,tid))
+                        self.db.execute("UPDATE journal SET command=?,attempts=attempts+1,reason=NULL WHERE mission=? AND task=?", (canonical(cmd),key,tid))
                         self.db.execute("UPDATE tasks SET state='dispatching' WHERE mission=? AND id=?", (key,tid))
                     try:
                         recovered = execute(cmd)
@@ -475,7 +510,8 @@ class Impeto:
                             self.db.execute("UPDATE journal SET reason='recibo não recebido' WHERE mission=? AND task=?", (key,tid))
                         continue
                     except PermissionError:
-                        self._finish(key,token,tid,"failed","executor recusou comando")
+                        self._finish(key,token,tid,"uncertain" if attempts else "failed",
+                                     "replay recusado; efeito anterior não confirmado" if attempts else "executor recusou comando")
                         continue
                     except Exception:
                         self._finish(key,token,tid,"uncertain","retorno do executor indeterminado")

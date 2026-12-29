@@ -1,0 +1,29 @@
+flowchart TB
+  a["Selecionar tarefa apta<br/>(respeitar quantum)"]
+  b{"Despacho anterior?"}
+  c["Traduzir comando"]
+  d{"Tradução disponível<br/>e válida?"}
+  e{"Lookup: recibo<br/>ou ausência?"}
+  f["Anotar pending;<br/>sem tentativa de execução"]
+  g["Anotar dispatching;<br/>sem nova execução"]
+  h["Validar prova D15<br/>e encerrar tarefa"]
+  i["Despachar ou replay<br/>limitado e autorizado"]
+  j["Avaliar independentes;<br/>pausar se só resta espera"]
+  k["Falha conhecida ou<br/>retorno divergente"]
+  a --> b
+  b -->|não| c
+  b -->|sim, com lookup| e
+  b -->|sim, sem lookup| i
+  c --> d
+  d -->|sim| i
+  d -->|temporário| f
+  d -->|recusa / inválido| k
+  e -->|recibo| h
+  e -->|None| i
+  e -->|indisponível| g
+  e -->|recusa / inválido| k
+  h --> j
+  f --> j
+  g --> j
+  k --> j
+  i -->|registrar retorno| j

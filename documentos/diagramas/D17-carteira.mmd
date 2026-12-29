@@ -1,0 +1,18 @@
+flowchart TB
+  a["Carteira autorizada<br/>selecionar missão não deferida"]
+  b["Reservar quantum D8<br/>sem reembolso"]
+  c["Executar loop da missão"]
+  d{"Pausada por serviço?"}
+  e["Finalizar reserva deferred<br/>registrar motivo"]
+  f["Finalizar reserva settled"]
+  g{"Ainda há outra missão<br/>viável e saldo?"}
+  h["Relatório: pausa ou término<br/>retomada explícita"]
+  a --> b
+  b --> c
+  c --> d
+  d -->|sim| e
+  d -->|não| f
+  e -->|excluir nesta chamada| g
+  f --> g
+  g -->|sim| a
+  g -->|não| h

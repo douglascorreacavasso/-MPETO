@@ -2,7 +2,7 @@
 import json
 import sqlite3
 import re
-from .core import plan
+from .core import plan,service_deferred,SERVICE_DEFERRED
 from .protocolo import canonical,digest,validate
 
 TERMINAL={"completed","closed_incomplete","cancelled"}
@@ -148,7 +148,12 @@ class Portfolio:
                     self.db.execute("INSERT OR REPLACE INTO deferred VALUES(?,?,?)",(portfolio_id,k,"serviço temporariamente indisponível"))
                     self.db.execute("UPDATE portfolios SET cursor=?,ticks=ticks+1 WHERE id=?",((idx+1)%len(missions),portfolio_id))
                     continue
-                self.impeto.run(m,translate,execute,lookup=lookup,resume=True,max_steps=quantum,replanner=replanner)
-                self.db.execute("DELETE FROM deferred WHERE portfolio=? AND mission=?",(portfolio_id,key_for(m)))
+                result=self.impeto.run(m,translate,execute,lookup=lookup,resume=True,max_steps=quantum,replanner=replanner)
+                k=key_for(m)
+                if service_deferred(result):
+                    deferred_now.add(k)
+                    self.db.execute("INSERT OR REPLACE INTO deferred VALUES(?,?,?)",(portfolio_id,k,SERVICE_DEFERRED))
+                else:
+                    self.db.execute("DELETE FROM deferred WHERE portfolio=? AND mission=?",(portfolio_id,k))
                 self.db.execute("UPDATE portfolios SET cursor=?,ticks=ticks+1 WHERE id=?",((idx+1)%len(missions),portfolio_id))
         return self.report(portfolio_id)
