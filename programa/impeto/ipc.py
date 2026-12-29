@@ -218,6 +218,12 @@ class LocalWorker:
             deps=seeds if list_first and tid!=seeds[0] else []
             if c["scope"]!=mission["scope"] or c["mission_id"]!=mission["mission_id"] or c["task_id"]!=tid or c["depends_on"]!=deps:
                 raise ValueError("proposta não correlacionada")
+        # A prévia precisa representar os critérios locais, não só IDs válidos.
+        # Mesmo assim, ela ainda não autoriza registro nem execução.
+        from .core import plan,command_matches
+        tasks=plan(mission,dependencies={c["task_id"]:c["depends_on"] for c in cs})
+        if any(not command_matches(mission,t,c) for t,c in zip(tasks,cs)):
+            raise ValueError("proposta diverge dos critérios autorizados")
         return cs
 
     def _entry(self,op,cmd):

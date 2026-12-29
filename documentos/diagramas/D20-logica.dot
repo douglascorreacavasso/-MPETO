@@ -1,0 +1,20 @@
+digraph D20 {
+ graph [rankdir=TB,bgcolor="white",pad=.12,nodesep=.22,ranksep=.23];
+ node [shape=box,style="rounded,filled",fillcolor="#eef4fa",color="#275477",fontname="DejaVu Sans",fontsize=12,margin=".12,.07"];
+ edge [fontname="DejaVu Sans",fontsize=10,color="#52677b",arrowsize=.65];
+ a [label="Objetivo autorizado"];
+ b [label="EXEGESE: prévia correlacionada"];
+ c [label="Plano local e command_matches"];
+ d [label="Proposta coerente?",shape=diamond,fillcolor="#fff2cd"];
+ e [label="Recusar prévia\nSem registro/despacho",fillcolor="#fce8e6"];
+ f [label="Aprovação explícita"];
+ g [label="Ativação limitada\n3 ticks → pausa → 6 ticks"];
+ h [label="9 critérios comprovados\nSem replay",fillcolor="#e0f2e7"];
+ a -> b;
+ b -> c;
+ c -> d;
+ d -> e [label="Não"];
+ d -> f [label="Sim"];
+ f -> g;
+ g -> h;
+}

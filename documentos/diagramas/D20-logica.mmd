@@ -1,0 +1,16 @@
+flowchart TD
+    a["Objetivo autorizado"]
+    b["EXEGESE: prévia correlacionada"]
+    c["Plano local e command_matches"]
+    d["Proposta coerente?"]
+    e["Recusar prévia<br/>Sem registro/despacho"]
+    f["Aprovação explícita"]
+    g["Ativação limitada<br/>3 ticks → pausa → 6 ticks"]
+    h["9 critérios comprovados<br/>Sem replay"]
+    a --> b
+    b --> c
+    c --> d
+    d -->|Não| e
+    d -->|Sim| f
+    f --> g
+    g --> h

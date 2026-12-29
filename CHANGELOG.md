@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.1.0-d20.candidate.1 — 29/12/2026
+
+- Validar uma proposta de tarefa contra o objetivo autorizado antes de apresentá-la. O ciclo de execução existente passa pelo mesmo gate de registro, preserva o orçamento e só termina com prova.
+- 182/182 testes (177 anteriores + 5 novos); 4/5 casos novos não passavam na D19. 397/397 testes locais (384 anteriores + 13 novos); dez dos treze casos falhavam na D19. Três verificações D0 de formato também aprovadas. Word D20 com desenho e matriz; sem expansão de escopo.
+
 ## 0.1.0-d19.candidate.1 — 29/12/2026
 
 - Aplicar coerência temporal e semântica à entrada IPC e à classificação de resultado; recibos contraditórios não liberam dependentes.
