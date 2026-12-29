@@ -427,3 +427,29 @@ flowchart TD
  H --> I[Intervalo]
  I --> C
 ```
+
+## D13 — Painel local de supervisão e recuperação de processo
+
+O painel D13 expõe estado, orçamento, eventos e controles recentes do serviço D12. Uma revisão por geração impede que um pedido antigo controle uma sessão nova. O comando de parada continua cooperativo.
+
+O painel observa o journal e gera revisão. Controle explícito verifica a geração dentro de uma transação SQLite. Stop marca o próximo ciclo; recover exige confirmação externa de que o processo anterior parou. A reserva D8 é reconciliada à parte.
+
+O journal D12 mantém cotas e proprietário. O painel grava controle aceito, revisão, data e estado em service_panel_audit; a consulta abre SQLite somente leitura. A vista da carteira é observação separada, não snapshot atômico conjunto.
+
+**Limites:** Painel CLI/JSON, não GUI ou serviço do SO. Revisão não é autenticação. Confirmação de parada é externa; journal local confiável. Não mata processos, não instala nem recupera D8 automaticamente.
+
+[Word D13 com diagramas](ARQUITETURA-D13.docx) · [Componentes DOT](diagramas/D13-componentes.dot) · [Fluxograma DOT](diagramas/D13-fluxo.dot) · [Perfil](../contratos/PERFIL-D13.md)
+
+```mermaid
+flowchart TD
+ A[Status e revisão] --> B{Aprovação e revisão vigente?}
+ B -->|não| C[Recusar]
+ B -->|sim| D{Ação}
+ D -->|stop| E[Marcar flag]
+ D -->|recover| F{Parada confirmada?}
+ F -->|não| C
+ F -->|sim| G[Liberar proprietário]
+ E --> H[Auditoria]
+ G --> H
+ H -.-> I[Retomada e D8 separada]
+```

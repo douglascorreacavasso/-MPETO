@@ -124,6 +124,25 @@ class LocalWorker:
         if data!=expected or data.get("authority") is not False:raise ValueError("revalidação divergente")
         return expected
 
+    def compare_content(self,previous_mission,previous_task,mission,task,impeto):
+        """Compara hashes verificados de missões distintas, sem autoridade."""
+        if (self.service!="exegese" or digest(mission)!=digest(self.mission) or
+            previous_mission["scope"]!=mission["scope"] or previous_mission["mission_id"]==mission["mission_id"]):
+            raise PermissionError("nova missão independente no mesmo escopo exigida")
+        old=impeto.content_evidence(previous_mission,previous_task)
+        new=impeto.content_evidence(mission,task)
+        def fingerprint(proof):
+            e=proof["evidence"]
+            return {**e,"evidence_sha256":digest(e)}
+        a,b=fingerprint(old),fingerprint(new)
+        expected={"status":"same_content" if a["sha256"]==b["sha256"] and a["bytes"]==b["bytes"] else "different_content",
+                  "same_name":a["path"]==b["path"],"previous":a,"current":b,"physical_identity_proven":False,"authority":False}
+        data=self.call("translate",{"mode":"compare_content","previous_mission":previous_mission,
+                    "previous_proof":old,"current_proof":new})
+        if data!=expected or any(data.get(k) is not False for k in ("physical_identity_proven","authority")):
+            raise ValueError("comparação divergente")
+        return expected
+
     def seed_choices(self,mission):
         if self.service!="exegese" or digest(mission)!=digest(self.mission):raise PermissionError("missão divergente")
         expected=[i for i,c in enumerate(mission["criteria"],1) if c["predicate_id"]=="files.list.contains_any"]

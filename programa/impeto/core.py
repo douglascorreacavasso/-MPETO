@@ -281,6 +281,21 @@ class Impeto:
             raise PermissionError("listagem não comprovada")
         return {"command":command,"receipt":receipt,"evidence":evidence}
 
+    def content_evidence(self,mission,task_id):
+        """D13: somente tarefa SHA-256 estática concluída e validada no journal."""
+        validate("mission",mission)
+        key=digest([mission["scope"],mission["mission_id"]])
+        row=self.db.execute("""SELECT t.body,t.receipt,j.command,j.evidence,m.body FROM tasks t
+            JOIN journal j ON t.mission=j.mission AND t.id=j.task JOIN missions m ON m.id=t.mission
+            WHERE t.mission=? AND t.id=? AND t.state='succeeded'""",(key,task_id)).fetchone()
+        if row is None or row[4]!=canonical(mission):raise PermissionError("sem fingerprint comprovado")
+        task=_normalize(row[0]);receipt,command,evidence=map(json.loads,row[1:4])
+        if (task["capability"]!="files.sha256" or task["criterion"]["predicate_id"] not in ("files.sha256.verified","files.sha256.equals")
+            or search_spec(mission) is not None or not command_matches(mission,task,command) or not verified(command,receipt,evidence,task)
+            or receipt["effect_status"]!="verified" or receipt["verification"]["status"]!="passed"):
+            raise PermissionError("fingerprint não comprovado")
+        return {"command":command,"receipt":receipt,"evidence":evidence}
+
     def cancel(self, key):
         """Solicita cancelamento durável; não interrompe I/O em curso."""
         with self.db:

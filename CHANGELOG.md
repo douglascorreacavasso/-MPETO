@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d13.candidate.1 — 28/12/2026
+
+- O painel D13 expõe estado, orçamento, eventos e controles recentes do serviço D12. Uma revisão por geração impede que um pedido antigo controle uma sessão nova. O comando de parada continua cooperativo.
+- 20 novos testes + 269 regressões: 289/289.
+- Word D13, desenhos DOT e Mermaid, perfil e evidências; D12 preservado.
+
 ## 0.1.0-d12.candidate.1 — 28/12/2026
 
 - O ÍMPETO agora possui um serviço local opt-in que consulta a regra D11 automaticamente em uma thread dedicada. Os limites da carteira e da ativação continuam válidos, com journal próprio para o ciclo de vida.

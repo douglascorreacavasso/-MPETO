@@ -112,3 +112,15 @@ Serviço local opt-in, ciclo de vida e parada, recorrência limitada e medição
 Host local com configuração, painel de estado, controle de parada e teste de interrupção de processo; integração autorizada BIM/CAIN real.
 
 **Não homologado:** Thread do hospedeiro, não serviço instalado do sistema operacional. Fábrica e journals locais confiáveis; prazo de parada depende do chunk/intervalo. Sem boot automático, rede ou autorização ampliada.
+
+## D13 concluída no candidato
+
+126 testes integrados, seis novos. O subprocesso saiu com código 71 depois da reserva. Painel observou proprietário e reserva, recuperou serviço e D8 separadamente; três polls reservados, dois recibos. Parada e rejeição de controle obsoleto verificadas.
+
+289 testes unitários e integrados aprovados (76 EXEGESE, 87 Executor, 126 ÍMPETO); 20 novos e 269 regressões. Três verificações D0 adicionais de formato. Laboratório Linux/POSIX, sem CI remota.
+
+### D14 proposta
+
+Interface visual do host, gerenciamento de instalação e identidade, ensaios de recuperação de workers e integração BIM/CAIN autorizada.
+
+**Limites:** Painel CLI/JSON, não GUI ou serviço do SO. Revisão não é autenticação. Confirmação de parada é externa; journal local confiável. Não mata processos, não instala nem recupera D8 automaticamente.

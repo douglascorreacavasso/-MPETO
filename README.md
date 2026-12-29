@@ -1,15 +1,18 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d12.candidate.1 · 28/12/2026  
+**Versão candidata:** 0.1.0-d13.candidate.1 · 28/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
-**Estado:** candidato D12 funcional em laboratório Linux, com aprendizado especializado e processos separados; não homologado.
+**Estado:** candidato D13 funcional em laboratório Linux, com aprendizado especializado e processos separados; não homologado.
 
 ÍMPETO mantém uma missão autorizada ativa, identifica lacunas e tarefas necessárias, escolhe o próximo passo viável e acompanha a conclusão com evidência, utilizando outros programas em vez de refazer suas especialidades. Não é o Gerente, o EXEGESE, o Executor ou o CAIN.
 
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
-- [Arquitetura e diagramas em Word D12](documentos/ARQUITETURA-D12.docx)
+- [Arquitetura e diagramas em Word D13](documentos/ARQUITETURA-D13.docx)
+- [Perfil D13](contratos/PERFIL-D13.md)
+- [Evidências D13](documentos/VERIFICACAO-D13.md)
+- [Arquitetura D12 (histórico)](documentos/ARQUITETURA-D12.docx)
 - [Perfil D12](contratos/PERFIL-D12.md)
 - [Evidências D12](documentos/VERIFICACAO-D12.md)
 - [Arquitetura D11 (histórico)](documentos/ARQUITETURA-D11.docx)
@@ -113,3 +116,13 @@ O ÍMPETO agora possui um serviço local opt-in que consulta a regra D11 automat
 120 testes integrados, sete novos. Workers reais concluíram três tarefas em três polls. Parada após um poll e retomada terminaram com três recibos no total. Interrupção preservou reserva e cota. Bancada com relógio: um poll, um passo, carteira concluída. 269 testes unitários e de integração aprovados (70 EXEGESE, 79 Executor, 120 ÍMPETO); 23 novos e 246 regressões. Três verificações D0 adicionais de formato. Laboratório Linux/POSIX, sem CI remota.
 
 **Limites:** Thread do hospedeiro, não serviço instalado do sistema operacional. Fábrica e journals locais confiáveis; prazo de parada depende do chunk/intervalo. Sem boot automático, rede ou autorização ampliada.
+
+## D13 — Painel local de supervisão e recuperação de processo
+
+O painel D13 expõe estado, orçamento, eventos e controles recentes do serviço D12. Uma revisão por geração impede que um pedido antigo controle uma sessão nova. O comando de parada continua cooperativo.
+
+126 testes integrados, seis novos. O subprocesso saiu com código 71 depois da reserva. Painel observou proprietário e reserva, recuperou serviço e D8 separadamente; três polls reservados, dois recibos. Parada e rejeição de controle obsoleto verificadas.
+
+289 testes unitários e integrados aprovados (76 EXEGESE, 87 Executor, 126 ÍMPETO); 20 novos e 269 regressões. Três verificações D0 adicionais de formato. Laboratório Linux/POSIX, sem CI remota.
+
+**Limites:** Painel CLI/JSON, não GUI ou serviço do SO. Revisão não é autenticação. Confirmação de parada é externa; journal local confiável. Não mata processos, não instala nem recupera D8 automaticamente.

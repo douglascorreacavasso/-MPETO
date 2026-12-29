@@ -156,3 +156,11 @@ O ÍMPETO agora possui um serviço local opt-in que consulta a regra D11 automat
 A configuração é imutável. O serviço registra proprietário, reserva o poll e chama o broker D11. Encerra ao atingir limites ou estado terminal. Parada persistente é cooperativa; retomada autorizada mantém os polls consumidos.
 
 Gerente/BIM autoriza missão e regra; ÍMPETO mantém sessão, EXEGESE interpreta ou resolve referência, Executor executa capacidades concedidas. A escrita/reconciliação D12 é laboratório isolado e não constitui rota RPC; CAIN não eleva autorização. [Perfil comum](../contratos/PERFIL-D12.md).
+
+## D13 — fronteiras
+
+O painel D13 expõe estado, orçamento, eventos e controles recentes do serviço D12. Uma revisão por geração impede que um pedido antigo controle uma sessão nova. O comando de parada continua cooperativo.
+
+O painel observa o journal e gera revisão. Controle explícito verifica a geração dentro de uma transação SQLite. Stop marca o próximo ciclo; recover exige confirmação externa de que o processo anterior parou. A reserva D8 é reconciliada à parte.
+
+Gerente/BIM autoriza; ÍMPETO supervisiona; EXEGESE compara provas; Executor usa leitura existente e laboratório isolado. O novo rollback em grupo não integra RPC. O CAIN continua consultivo, sem ampliar autorização. [Perfil D13](../contratos/PERFIL-D13.md).
