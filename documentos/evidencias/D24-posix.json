@@ -1,0 +1,19 @@
+{
+  "adapter": "posix-readonly-d8",
+  "criteria": 3,
+  "executed": true,
+  "files_unchanged": true,
+  "gui_no_callback_errors": false,
+  "gui_widgets_exercised": false,
+  "homologated": false,
+  "interpretations": 3,
+  "lookup_no_reexecution": true,
+  "paused_after": 1,
+  "platform": "posix",
+  "preview_no_persistence": true,
+  "receipts": 3,
+  "reserved_steps": 3,
+  "resumed_to_completion": true,
+  "screens": 0,
+  "stale_control_refused": true
+}

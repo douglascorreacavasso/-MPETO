@@ -136,3 +136,11 @@
 - Documentação inicial: arquitetura, fluxogramas, requisitos, dados, roadmap e critérios PTSA.
 - Contratos JSON Schema 1.0.0 candidatos compartilhados, exemplos sintéticos e auditoria de formato.
 - Nenhum motor operacional, integração, rede neural treinada ou instalador foi homologado nesta revisão.
+
+
+## 0.1.0-d24.candidate.1 — 29/12/2026
+
+- O painel apresenta a carteira já autorizada pelo host: observa serviço, eventos, reservas e tarefas; permite solicitar pausa cooperativa com revisão de geração. Não inicia nem retoma serviço por conta própria.
+- 198/198 testes locais (4 novos); 435/435 na tríade, 12 novos e três verificações D0. POSIX: modelos reais com 3 critérios, 3 traduções, 3 recibos, 3 reservas, pausa após primeiro recibo, retomada no host, sem reexecução. Windows: nove abas e controles reais exercitados, sem erro de callback; mesmos resultados. Prévia não persistida, lookup não executou, revisão obsoleta recusada, arquivos intactos. Não houve captura de tela nem validação visual no PC do usuário.
+- Retomar, iniciar, revogar, cancelar e recuperar continuam no host autorizado. Sem auto-start. Relatórios de bancos distintos não são transação distribuída; a pausa usa revisão do serviço, não inferência de estado da carteira.
+- Sem nova capacidade, migração, instalação ou merge.

@@ -1,11 +1,16 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d23.candidate.1 · 29/12/2026  
+**Versão candidata:** 0.1.0-d24.candidate.1 · 29/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
-**Estado:** candidato D23, supervisão por eventos validada em laboratório; não homologado.
+**Estado:** candidato D24, painéis desktop ligados aos motores; ensaio Windows aprovado, não homologado.
 
 ÍMPETO mantém uma missão autorizada ativa, identifica lacunas e tarefas necessárias, escolhe o próximo passo viável e acompanha a conclusão com evidência, utilizando outros programas em vez de refazer suas especialidades. Não é o Gerente, o EXEGESE, o Executor ou o CAIN.
 
+- [Arquitetura D24 em Word](documentos/ARQUITETURA-D24.docx)
+- [Telas operacionais D24](documentos/TELAS-D24.md)
+- [Fluxo lógico D24](documentos/ARQUITETURA-LOGICA-D24.md)
+- [Verificação D24](documentos/VERIFICACAO-D24.md)
+- [Perfil D24](contratos/PERFIL-D24.md)
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)

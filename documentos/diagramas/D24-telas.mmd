@@ -1,0 +1,13 @@
+flowchart TD
+R["ÍMPETO — janela desktop"]
+T1["Central de missão — Atualizar; solicitar pausa"]
+R --> T1
+T1 --> M
+T2["Mesa lógica — Consultar"]
+R --> T2
+T2 --> M
+T3["Provas e controles — Consultar"]
+R --> T3
+T3 --> M
+M["desktop.py — modelo de apresentação"]
+M --> E["Relatórios/API do motor"]

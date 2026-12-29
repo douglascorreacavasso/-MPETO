@@ -1,0 +1,24 @@
+digraph D24 {
+graph [rankdir=TB,bgcolor="white",pad=.12,nodesep=.28,ranksep=.33];
+node [shape=box,style="rounded,filled",fillcolor="#e9f2fb",color="#526b83",fontname="DejaVu Sans",fontsize=12,margin=".12,.08"];
+edge [color="#526b83",fontname="DejaVu Sans",fontsize=10,arrowsize=.7];
+a [label="Serviço configurado\nID e journal" ];
+b [label="Validar vínculo da regra\nServicePanel.snapshot" , shape=diamond,style=filled,fillcolor="#fff1c9"];
+c [label="Relatórios somente leitura\ncarteira, eventos, tarefas" ];
+d [label="Renderizar estado / revisão" ];
+e [label="Pausa solicitada e\nconfirmada?" , shape=diamond,style=filled,fillcolor="#fff1c9"];
+f [label="ServicePanel.control\nCAS da revisão exibida" ];
+g [label="Ordem registrada\nsem matar processo" ];
+h [label="Atualizar para confirmar" ];
+i [label="Falha / divergência\nlimpar e bloquear" , fillcolor="#fde5e2"];
+a -> b [label=""];
+b -> c [label="Válido"];
+b -> i [label="Recusa"];
+c -> d [label=""];
+d -> e [label=""];
+e -> f [label="Sim"];
+e -> h [label="Não"];
+f -> g [label="Aceita"];
+f -> i [label="Recusa"];
+g -> h [label=""];
+}
