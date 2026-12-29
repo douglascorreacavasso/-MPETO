@@ -1,0 +1,23 @@
+flowchart TD
+    a["Regra aprovada + sinal/relógio"]
+    b["Evento válido e deduplicado?"]
+    c["Não: nenhuma reserva"]
+    d["Sim: claim + ativação"]
+    e["Regra ainda ativa?"]
+    f["Não: reconciliar sem nova reserva"]
+    g["Sim: reservar quantum"]
+    h["Executar e verificar recibo"]
+    i["Terminal / revogada?"]
+    j["Não: esperar / próximo poll"]
+    k["Sim: fechar sessão se ociosa"]
+    a --> b
+    b -->|Não| c
+    b -->|Sim| d
+    d --> e
+    e -->|Não| f
+    e -->|Sim| g
+    g --> h
+    h --> i
+    i -->|Não| j
+    j -->|Retomar| e
+    i -->|Sim| k
