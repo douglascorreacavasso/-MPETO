@@ -6,7 +6,7 @@ import time
 import uuid
 from .protocolo import canonical, digest, validate
 from .discovery import search_spec, discovery_seed, expand, settle_observed
-from .proof import receipt_correlated, verified_observation
+from .proof import receipt_correlated, verified_observation, unverified_outcome_valid
 from .goal_logic import goal_conflict
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\Z")
@@ -180,7 +180,7 @@ def classify_outcome(cmd, recovered, task, *, within_deadline):
                 return "succeeded", None, receipt, evidence
             return "failed", "observação válida; critério não satisfeito", receipt, evidence
         # Um retorno explícito sem prova de efeito não comprova um critério.
-        if evidence is not None or receipt["verification"]["status"] == "passed":
+        if not unverified_outcome_valid(receipt,evidence):
             raise ValueError("estado e evidência incompatíveis")
         if status == "uncertain" or effect == "unknown":
             return "uncertain", "efeito não confirmado pelo executor", receipt, None

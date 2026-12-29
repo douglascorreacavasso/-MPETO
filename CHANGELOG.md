@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.1.0-d19.candidate.1 — 29/12/2026
+
+- Aplicar coerência temporal e semântica à entrada IPC e à classificação de resultado; recibos contraditórios não liberam dependentes.
+- 15 novos casos na tríade; validador compartilhado atualizado, sem nova capacidade, schema, banco ou tela. Word D19 com desenho e fontes DOT/Mermaid.
+
 ## 0.1.0-d18.candidate.1 — 28/12/2026
 
 - Reduzir provas duráveis antes de cancelar busca ociosa e preservar conclusão/exaustão. Ler relatório de missão em snapshot SQLite; ocultar deferimento histórico em missão terminal sem reembolsar orçamento.

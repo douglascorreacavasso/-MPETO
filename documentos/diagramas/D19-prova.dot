@@ -1,0 +1,20 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad="0.15",nodesep="0.32",ranksep="0.42"];
+node [shape=box,style="rounded,filled",fillcolor="#edf4f8",color="#384d60",penwidth=1.2,fontname="DejaVu Sans",fontsize=14,margin="0.14,0.10"];
+edge [color="#395266",fontname="DejaVu Sans",fontsize=11,arrowsize=0.75];
+a [label="Recibo e evidência recebidos",shape=box];
+b [label="Identidade, cronologia e\nprova/ausência coerentes?",shape=diamond];
+c [label="uncertain: não aceitar prova\nnão liberar dependentes",shape=box];
+d [label="status succeeded?",shape=diamond];
+e [label="Verificar critério e prazo local",shape=box];
+f [label="Classificar falha/bloqueio/\ncancelamento ou incerteza",shape=box];
+g [label="Persistir decisão e reduzir fila",shape=box];
+a -> b [label=""];
+b -> c [label="não"];
+b -> d [label="sim"];
+d -> e [label="sim"];
+d -> f [label="não"];
+e -> g [label=""];
+f -> g [label=""];
+c -> g [label=""];
+}

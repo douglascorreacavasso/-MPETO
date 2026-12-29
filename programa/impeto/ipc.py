@@ -5,6 +5,7 @@ from pathlib import Path
 from .protocolo import canonical,digest,validate
 from .wire import MAX_WIRE,load,request,correlated
 from .goal_logic import goal_conflict
+from .proof import receipt_correlated, verified_observation, unverified_outcome_valid
 
 MODULES={"exegese":"exegese.worker","executor":"executor_universal.worker"}
 BOOT="import runpy,sys; p,m=sys.argv[1:3]; sys.path.insert(0,p); sys.argv=[m]+sys.argv[3:]; runpy.run_module(m,run_name='__main__')"
@@ -227,8 +228,9 @@ class LocalWorker:
         if entry is None and op=="lookup":return None
         if not isinstance(entry,dict) or set(entry)!={"receipt","evidence"}:raise ValueError("recibo ausente")
         r,e=entry["receipt"],entry["evidence"];validate("result",r)
-        if r["command_sha256"]!=digest(cmd) or any(r[k]!=cmd[k] for k in ("command_id","mission_id","task_id","scope")):
-            raise ValueError("recibo não correlacionado")
+        if (not receipt_correlated(cmd,r) or not (verified_observation(cmd,r,e)
+                if r["status"]=="succeeded" else unverified_outcome_valid(r,e))):
+            raise ValueError("recibo não correlacionado ou prova incoerente")
         return r,e
 
     def execute(self,cmd):return self._entry("execute",cmd)

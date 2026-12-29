@@ -1,0 +1,16 @@
+flowchart TB
+  a["Recibo e evidência recebidos"]
+  b{"Identidade, cronologia e<br/>prova/ausência coerentes?"}
+  c["uncertain: não aceitar prova<br/>não liberar dependentes"]
+  d{"status succeeded?"}
+  e["Verificar critério e prazo local"]
+  f["Classificar falha/bloqueio/<br/>cancelamento ou incerteza"]
+  g["Persistir decisão e reduzir fila"]
+  a --> b
+  b -->|não| c
+  b -->|sim| d
+  d -->|sim| e
+  d -->|não| f
+  e --> g
+  f --> g
+  c --> g
