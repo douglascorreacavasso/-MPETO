@@ -1,0 +1,47 @@
+name: Windows D25 - entrega BIM/Gerente à tríade
+on:
+  push:
+    branches:
+      - candidate/triade-d1-20261228
+    paths:
+      - '.github/workflows/windows-d25.yml'
+      - 'exemplos/triade_d25_lab.py'
+      - 'programa/impeto/gerente.py'
+      - 'testes/test_integracao_d25.py'
+permissions:
+  contents: read
+jobs:
+  native-handoff:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: IMPETO
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXEGESE
+          ref: 094426ca3655367cee72494a88065dcf016b0f2d
+          path: EXEGESE
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXECUTOR-UNIVERSAL
+          ref: 54c5ef9072feaf7e4761273f2b8783a7662939cb
+          path: EXECUTOR-UNIVERSAL
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/BIM---o-Jarvis
+          ref: 4f1a9ecf01880a7489296923299df8bf523bdda8
+          path: BIM-source
+          sparse-checkout: PROGRAMA/bat/bim_gerente.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r IMPETO/testes/requirements.txt
+      - run: python -c "import subprocess,pathlib; pathlib.Path('gerente-source.py').write_bytes(subprocess.check_output(['git','-C','BIM-source','show','4f1a9ecf01880a7489296923299df8bf523bdda8:PROGRAMA/bat/bim_gerente.py']))"
+      - run: python IMPETO/exemplos/triade_d25_lab.py --allow-lab --profile windows --host-source gerente-source.py
