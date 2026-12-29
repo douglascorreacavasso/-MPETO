@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.1.0-d21.candidate.1 — 29/12/2026
+
+- Conservar a missão quando o adaptador escolhido não está disponível. A lógica de proatividade não deve trocar de ambiente nem interpretar ausência de resposta como sucesso. Nenhuma alteração no núcleo do ÍMPETO foi necessária.
+- 183/183 testes (182 anteriores + 1 novos). 412 testes locais: 397 regressões da D20 e 15 novos casos. Três verificações D0 de formato. Os testes do novo perfil usam doubles da API ou a recusa real em Linux; não comprovam a execução Win32.
+- Word e fluxograma D21; perfil Windows não homologado.
+
 ## 0.1.0-d20.candidate.1 — 29/12/2026
 
 - Validar uma proposta de tarefa contra o objetivo autorizado antes de apresentá-la. O ciclo de execução existente passa pelo mesmo gate de registro, preserva o orçamento e só termina com prova.

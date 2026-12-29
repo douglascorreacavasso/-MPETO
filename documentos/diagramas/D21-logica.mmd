@@ -1,0 +1,17 @@
+flowchart TD
+    a["Missão autorizada"]
+    b["Seleção explícita do worker"]
+    c["Execução / lookup"]
+    d["Worker disponível?"]
+    e["Não: manter dispatching<br/>Dependentes pending"]
+    f["Sim: validar recibo"]
+    g["Retomada autorizada<br/>Sem trocar plataforma"]
+    h["Progresso só com prova"]
+    a --> b
+    b --> c
+    c --> d
+    d -->|Não| e
+    d -->|Sim| f
+    e --> g
+    g --> c
+    f --> h
