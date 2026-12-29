@@ -1,0 +1,17 @@
+flowchart TB
+  a["Abrir SAVEPOINT<br/>relatório de missão"]
+  b["Ler tarefas + journal<br/>primeira leitura fixa snapshot"]
+  c["Ler fase, cursor e replanejamentos<br/>no mesmo snapshot"]
+  d["Derivar status da missão<br/>liberar SAVEPOINT"]
+  e{"Carteira: missão terminal?"}
+  f["Mostrar conclusão<br/>sem deferimento antigo"]
+  g["Mostrar espera, se registrada"]
+  h["Manter reservas e saldo<br/>sem reembolso"]
+  a --> b
+  b --> c
+  c --> d
+  d --> e
+  e -->|sim| f
+  e -->|não| g
+  f --> h
+  g --> h

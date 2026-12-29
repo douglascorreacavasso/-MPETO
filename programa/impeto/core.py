@@ -5,7 +5,7 @@ import sqlite3
 import time
 import uuid
 from .protocolo import canonical, digest, validate
-from .discovery import search_spec, discovery_seed, expand
+from .discovery import search_spec, discovery_seed, expand, settle_observed
 from .proof import receipt_correlated, verified_observation
 from .goal_logic import goal_conflict
 
@@ -264,6 +264,15 @@ class Impeto:
         return self.register(mission,dependencies=deps)
 
     def report(self, key):
+        # Um único snapshot SQLite, inclusive quando chamado dentro da
+        # transação de cancelamento. Não altera a transação do chamador.
+        self.db.execute("SAVEPOINT mission_report")
+        try:
+            return self._report(key)
+        finally:
+            self.db.execute("RELEASE mission_report")
+
+    def _report(self, key):
         rows = self.db.execute("""SELECT t.id,t.state,t.receipt,coalesce(j.attempts,0),j.reason
             FROM tasks t LEFT JOIN journal j ON t.mission=j.mission AND t.id=j.task
             WHERE t.mission=? ORDER BY t.id""", (key,)).fetchall()
@@ -341,6 +350,8 @@ class Impeto:
                 if row[0] is not None:
                     if confirmed_stopped is not True or row[1] is None or row[1]>time.time():continue
                     self.db.execute("UPDATE controls SET owner=NULL,expires=NULL WHERE mission=?",(key,))
+                mission=json.loads(self.db.execute("SELECT body FROM missions WHERE id=?",(key,)).fetchone()[0])
+                settle_observed(self.db,key,mission)
                 if self.report(key)["status"]!="paused":continue
                 self.db.execute("""UPDATE journal SET reason='cancelamento da carteira' WHERE mission=? AND task IN
                     (SELECT id FROM tasks WHERE mission=? AND state NOT IN ('succeeded','failed','blocked','cancelled','uncertain','skipped'))""",(key,key))

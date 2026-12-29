@@ -1,0 +1,17 @@
+flowchart TB
+  a["Cancelamento autorizado da carteira"]
+  b{"Sem proprietário ou processo<br/>confirmadamente parado e lease expirada?"}
+  c["Aguardar liberação;<br/>cancelamento pendente"]
+  d["Reduzir prova durável<br/>sem executar ou expandir"]
+  e{"Fase terminal por prova?"}
+  f["Preservar matched / exhausted / blocked;<br/>não sobrescrever resultado"]
+  g["Cancelar restante; despacho<br/>sem confirmação = uncertain"]
+  h["Commit único da base de missão"]
+  a --> b
+  b -->|não| c
+  b -->|sim| d
+  d --> e
+  e -->|sim| f
+  e -->|não| g
+  f --> h
+  g --> h

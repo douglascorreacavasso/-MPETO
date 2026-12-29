@@ -1,0 +1,21 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad="0.15",nodesep="0.32",ranksep="0.40"];
+node [shape=box,style="rounded,filled",fillcolor="#edf4f8",color="#384d60",penwidth=1.2,fontname="DejaVu Sans",fontsize=14,margin="0.14,0.10"];
+edge [color="#395266",fontname="DejaVu Sans",fontsize=11,arrowsize=0.75];
+a [label="Abrir SAVEPOINT\nrelatório de missão",shape=box];
+b [label="Ler tarefas + journal\nprimeira leitura fixa snapshot",shape=box];
+c [label="Ler fase, cursor e replanejamentos\nno mesmo snapshot",shape=box];
+d [label="Derivar status da missão\nliberar SAVEPOINT",shape=box];
+e [label="Carteira: missão terminal?",shape=diamond];
+f [label="Mostrar conclusão\nsem deferimento antigo",shape=box];
+g [label="Mostrar espera, se registrada",shape=box];
+h [label="Manter reservas e saldo\nsem reembolso",shape=box];
+a -> b [label=""];
+b -> c [label=""];
+c -> d [label=""];
+d -> e [label=""];
+e -> f [label="sim"];
+e -> g [label="não"];
+f -> h [label=""];
+g -> h [label=""];
+}

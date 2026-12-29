@@ -475,3 +475,9 @@ Recusar contradições de metas antes do registro; reduzir bloqueios transitivos
 Distinguir indisponibilidade temporária de falha definitiva; conservar tarefa e identidade do despacho, impedir replay quando lookup falha e deferir a missão na carteira sem reembolsar a reserva.
 
 [Word com desenhos](ARQUITETURA-D17.docx), [arquitetura lógica](ARQUITETURA-LOGICA-D17.md), [evidência](VERIFICACAO-D17.md). Maquetes e arquitetura D14–D16 preservadas, sem extensão de capacidades.
+
+## D18 — prova persistida e consistência
+
+Reduzir provas duráveis antes de cancelar busca ociosa e preservar conclusão/exaustão. Ler relatório de missão em snapshot SQLite; ocultar deferimento histórico em missão terminal sem reembolsar orçamento.
+
+[Word com desenhos](ARQUITETURA-D18.docx), [arquitetura lógica](ARQUITETURA-LOGICA-D18.md), [evidência](VERIFICACAO-D18.md). Maquetes e arquitetura D14–D17 preservadas, sem extensão de capacidades.

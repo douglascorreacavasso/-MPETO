@@ -69,7 +69,7 @@ class Portfolio:
         missions,cursor,started,ticks=self._read(portfolio_id)
         reports=[{"key":key_for(m),"mission_id":m["mission_id"],"scope":m["scope"],"report":self.impeto.report(key_for(m))} for m in missions]
         deferred=dict(self.db.execute("SELECT mission,reason FROM deferred WHERE portfolio=?",(portfolio_id,)))
-        for r in reports:r["deferred"]=deferred.get(r["key"])
+        for r in reports:r["deferred"]=deferred.get(r["key"]) if r["report"]["status"] not in TERMINAL else None
         states=[r["report"]["status"] for r in reports]
         status=("completed" if all(s=="completed" for s in states) else
                 "closed_incomplete" if all(s in TERMINAL for s in states) else "paused")

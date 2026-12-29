@@ -1,14 +1,18 @@
 # ÍMPETO — Motor de Proatividade Autônoma
 
-**Versão candidata:** 0.1.0-d17.candidate.1 · 28/12/2026  
+**Versão candidata:** 0.1.0-d18.candidate.1 · 28/12/2026  
 **Direção:** Douglas Corrêa Cavasso  
-**Estado:** candidato D17 funcional em laboratório Linux, com aprendizado especializado e processos separados; não homologado.
+**Estado:** candidato D18 funcional em laboratório Linux, com aprendizado especializado e processos separados; não homologado.
 
 ÍMPETO mantém uma missão autorizada ativa, identifica lacunas e tarefas necessárias, escolhe o próximo passo viável e acompanha a conclusão com evidência, utilizando outros programas em vez de refazer suas especialidades. Não é o Gerente, o EXEGESE, o Executor ou o CAIN.
 
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
+- [Consistência D18 em Word](documentos/ARQUITETURA-D18.docx)
+- [Arquitetura lógica D18](documentos/ARQUITETURA-LOGICA-D18.md)
+- [Perfil D18](contratos/PERFIL-D18.md)
+- [Verificação D18](documentos/VERIFICACAO-D18.md)
 - [Continuidade D17 em Word](documentos/ARQUITETURA-D17.docx)
 - [Lógica de continuidade D17](documentos/ARQUITETURA-LOGICA-D17.md)
 - [Perfil D17](contratos/PERFIL-D17.md)

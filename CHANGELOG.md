@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.1.0-d18.candidate.1 — 28/12/2026
+
+- Reduzir provas duráveis antes de cancelar busca ociosa e preservar conclusão/exaustão. Ler relatório de missão em snapshot SQLite; ocultar deferimento histórico em missão terminal sem reembolsar orçamento.
+- 16 novos casos na tríade; sem nova capacidade, schema, banco ou tela. Word D18 com desenhos e fontes DOT/Mermaid.
+
 ## 0.1.0-d17.candidate.1 — 28/12/2026
 
 - Distinguir indisponibilidade temporária de falha definitiva; conservar tarefa e identidade do despacho, impedir replay quando lookup falha e deferir a missão na carteira sem reembolsar a reserva.
