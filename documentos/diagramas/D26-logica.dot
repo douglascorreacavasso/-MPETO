@@ -1,0 +1,19 @@
+digraph G { graph [bgcolor="white",rankdir=TB,pad=0.12,nodesep=0.35,ranksep=0.27,dpi=165]; node [shape=box,style="rounded,filled",fillcolor="#EAF2FA",color="#315677",fontname="DejaVu Sans",fontsize=12,margin="0.14,0.09"]; edge [color="#315677",fontname="DejaVu Sans",fontsize=10,arrowsize=0.7];
+A [label="Sessão provisionada\nGerenteHost"];
+B [label="Ímpeto iniciar\nrevisão completa"];
+C [label="Confirmação específica\nválida e única?",shape=diamond,fillcolor="#FFF0CD"];
+N [label="Sem admissão",fillcolor="#FBE7E7"];
+D [label="D25: sinal único\nregra / carteira"];
+E [label="Serviço ainda\nconfigurado?",shape=diamond,fillcolor="#FFF0CD"];
+R [label="Observar; sem\nretomada automática"];
+F [label="D12 inicia\ntríade"];
+G [label="Estado e recibos\nÍMPETO"];
+A -> B [label=""];
+B -> C [label=""];
+C -> N [label="Não"];
+C -> D [label="Sim"];
+D -> E [label=""];
+E -> R [label="Não"];
+E -> F [label="Sim"];
+F -> G [label=""];
+}

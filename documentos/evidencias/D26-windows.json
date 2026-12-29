@@ -1,0 +1,39 @@
+{
+  "receipts": 3,
+  "interpretations": 3,
+  "journal": 3,
+  "reserved_steps": 3,
+  "status": "completed",
+  "files_unchanged": true,
+  "executed": true,
+  "platform": "windows",
+  "host_blobs": {
+    "bim_gerente.py": "e985a54a3712daeb6c37c1d0071cd1f7d9a98d18",
+    "bim_acoes.py": "cecfa2acc0f62933a3534114fde6ef502822f0fc",
+    "bim_maestro.py": "ebe6a5cd8ef33f99598ca242e2cf64c2c54ee08d"
+  },
+  "native_adapter": "windows-readonly-d21-candidate",
+  "real_gerente_confirmation": true,
+  "real_acoes_classifier": true,
+  "voice_not_exercised": true,
+  "explicit_config": true,
+  "generic_echo_ambiguous_expired_cancel_denied": true,
+  "concurrent_confirmation_once": true,
+  "explicit_resume": true,
+  "revoked_observed": true,
+  "legacy_queue_not_invoked": true,
+  "d23_revoke_runs": 5,
+  "d23_revoke_receipts_each": [
+    3,
+    3,
+    3,
+    3,
+    3
+  ],
+  "homologated": false,
+  "run_id": 52623848815,
+  "job_id": 162844868886,
+  "tested_commit": "81e457b33e16555cd6af5d4b15b69847784cf64b",
+  "host_commit": "cd13ac2ff1d264542b6c9f92df2fb2ae3e70a26b",
+  "conclusion": "success"
+}
