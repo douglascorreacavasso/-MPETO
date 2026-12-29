@@ -124,3 +124,7 @@ Host local com configuração, painel de estado, controle de parada e teste de i
 Interface visual do host, gerenciamento de instalação e identidade, ensaios de recuperação de workers e integração BIM/CAIN autorizada.
 
 **Limites:** Painel CLI/JSON, não GUI ou serviço do SO. Revisão não é autenticação. Confirmação de parada é externa; journal local confiável. Não mata processos, não instala nem recupera D8 automaticamente.
+
+## D14-design.1 — prioridade de revisão documental
+
+Consultar [arquitetura lógica consolidada](ARQUITETURA-LOGICA-D14.md), [telas](TELAS-D14.md) e [Word com desenhos](ARQUITETURA-D14.docx). O plano de desenvolvimento neste ciclo é validar decisões, estados, limites e prova antes de ampliar funcionalidades. D13 continua o runtime candidato; nenhuma interface implementada nesta revisão.

@@ -164,3 +164,7 @@ O painel D13 expõe estado, orçamento, eventos e controles recentes do serviço
 O painel observa o journal e gera revisão. Controle explícito verifica a geração dentro de uma transação SQLite. Stop marca o próximo ciclo; recover exige confirmação externa de que o processo anterior parou. A reserva D8 é reconciliada à parte.
 
 Gerente/BIM autoriza; ÍMPETO supervisiona; EXEGESE compara provas; Executor usa leitura existente e laboratório isolado. O novo rollback em grupo não integra RPC. O CAIN continua consultivo, sem ampliar autorização. [Perfil D13](../contratos/PERFIL-D13.md).
+
+## D14-design.1 — prioridade de revisão documental
+
+Consultar [arquitetura lógica consolidada](ARQUITETURA-LOGICA-D14.md), [telas](TELAS-D14.md) e [Word com desenhos](ARQUITETURA-D14.docx). O plano de desenvolvimento neste ciclo é validar decisões, estados, limites e prova antes de ampliar funcionalidades. D13 continua o runtime candidato; nenhuma interface implementada nesta revisão.

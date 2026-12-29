@@ -1,0 +1,271 @@
+{
+  "name": "ÍMPETO",
+  "role": "Proatividade e continuidade",
+  "accent": "#43dce7",
+  "screens": [
+    {
+      "name": "Central de missão",
+      "purpose": "Acompanhar a carteira e iniciar, pausar ou retomar uma missão autorizada.",
+      "metrics": [
+        [
+          "Missão",
+          "LAB-01"
+        ],
+        [
+          "Leituras verificadas",
+          "2 / 3"
+        ],
+        [
+          "Orçamento",
+          "2 / 4 reservados"
+        ]
+      ],
+      "left": [
+        "Fila de missões",
+        [
+          [
+            "LAB-01",
+            "Em andamento",
+            "Localizar arquivo ≥ 10 linhas"
+          ],
+          [
+            "LAB-02",
+            "Pausada",
+            "Aguardando autorização"
+          ],
+          [
+            "LAB-03",
+            "Bloqueada",
+            "Sem capacidade disponível"
+          ]
+        ]
+      ],
+      "right": [
+        "Próxima decisão",
+        [
+          [
+            "T3 · Contar linhas",
+            "b.txt"
+          ],
+          [
+            "Por quê?",
+            "T1 e T2 verificados; apta"
+          ],
+          [
+            "Escopo",
+            "lab-demo / somente leitura"
+          ],
+          [
+            "Limite",
+            "2 passos restantes"
+          ]
+        ]
+      ],
+      "actions": [
+        "Pausar",
+        "Retomar"
+      ],
+      "source": "report, portfolio/budget, activation, service_panel",
+      "coverage": "Visão geral, fila, supervisão e bloqueios",
+      "states": "Sem missão: orientar seleção; serviço ausente: dados indisponíveis, sem verde falso; pausar não é matar processo."
+    },
+    {
+      "name": "Mesa lógica",
+      "purpose": "Inspecionar o encadeamento, o critério, as causas de bloqueio e a próxima tarefa.",
+      "metrics": [
+        [
+          "Critério",
+          "≥ 10 linhas"
+        ],
+        [
+          "Dependências",
+          "1 satisfeita"
+        ],
+        [
+          "Pool",
+          "3 candidatos"
+        ]
+      ],
+      "left": [
+        "Grafo da missão",
+        [
+          [
+            "T1 · Listar",
+            "Verificado",
+            "Lista: a.txt, b.txt, c.txt"
+          ],
+          [
+            "T2 · Medir a.txt",
+            "Verificado",
+            "4 linhas — sem correspondência"
+          ],
+          [
+            "T3 · Medir b.txt",
+            "Pronta",
+            "Onda 2; depende de T1"
+          ]
+        ]
+      ],
+      "right": [
+        "Decisão selecionada",
+        [
+          [
+            "Regra",
+            "Dependências satisfeitas"
+          ],
+          [
+            "Prioridade",
+            "Sem pendência incerta"
+          ],
+          [
+            "Plano",
+            "Cauda fixa de candidatos"
+          ],
+          [
+            "Se falhar",
+            "Registrar motivo e reavaliar"
+          ]
+        ]
+      ],
+      "actions": [
+        "Ver contrato",
+        "Ver journal"
+      ],
+      "source": "core.report e journal, discovery/pool",
+      "coverage": "Mapa de missões/tarefas, DAG, bloqueios, decisão e histórico",
+      "states": "Seleção mostra arestas e dependências, não permite edição durante despacho; critérios inválidos retornam diagnóstico."
+    },
+    {
+      "name": "Provas e experiência",
+      "purpose": "Separar progresso comprovado, resultado do objetivo e informação aprendida.",
+      "metrics": [
+        [
+          "Recibos",
+          "2 verificados"
+        ],
+        [
+          "Correspondências",
+          "0"
+        ],
+        [
+          "Amostras",
+          "2"
+        ]
+      ],
+      "left": [
+        "Recibos e critérios",
+        [
+          [
+            "T1 · files.list",
+            "Verificado",
+            "3 nomes observados"
+          ],
+          [
+            "T2 · files.line_count",
+            "Verificado",
+            "4 linhas; objetivo não atingido"
+          ],
+          [
+            "T3 · files.line_count",
+            "Pendente",
+            "Sem recibo ainda"
+          ]
+        ]
+      ],
+      "right": [
+        "Experiência local",
+        [
+          [
+            "Observações",
+            "1 leitura sem match"
+          ],
+          [
+            "Escore",
+            "Suavizado por escopo"
+          ],
+          [
+            "CAIN",
+            "Sugestão, não autoridade"
+          ],
+          [
+            "Evidência",
+            "Abrir recibo e hash"
+          ]
+        ]
+      ],
+      "actions": [
+        "Abrir recibo",
+        "Filtrar escopo"
+      ],
+      "source": "journal, verified, experience e duration",
+      "coverage": "Provas, auditoria, experiência e estratégia",
+      "states": "Sem amostras: exibir não disponível; recibo conflitante: incerto, nunca confirmado."
+    },
+    {
+      "name": "Limites e controle",
+      "purpose": "Painel lateral da Central; não é uma quarta área de navegação.",
+      "metrics": [
+        [
+          "Serviço",
+          "Local / candidato"
+        ],
+        [
+          "Revisão",
+          "r12"
+        ],
+        [
+          "Efeito",
+          "Somente leitura"
+        ]
+      ],
+      "left": [
+        "Contexto mantido",
+        [
+          [
+            "LAB-01",
+            "Pausada",
+            "Checkpoint disponível"
+          ],
+          [
+            "D8",
+            "Reserva pendente",
+            "Reconciliar antes de retomar"
+          ],
+          [
+            "Configuração",
+            "Somente leitura",
+            "Sem ampliação automática"
+          ]
+        ]
+      ],
+      "right": [
+        "Limites e confirmação",
+        [
+          [
+            "Orçamento",
+            "4 passos"
+          ],
+          [
+            "Ativação",
+            "Regra autorizada"
+          ],
+          [
+            "Parada",
+            "Cooperativa"
+          ],
+          [
+            "Recuperar",
+            "Confirmar proprietário parado"
+          ]
+        ]
+      ],
+      "actions": [
+        "Cancelar",
+        "Confirmar recuperação"
+      ],
+      "source": "service_panel, supervisor, budget, activation",
+      "coverage": "Configurações, ativação, controle de serviço e recuperação",
+      "states": "Confirmação mostra revisão e reserva; revisão obsoleta bloqueia ação. Sem confirmação externa, não recuperar."
+    }
+  ]
+}

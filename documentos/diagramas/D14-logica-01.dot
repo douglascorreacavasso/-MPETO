@@ -1,0 +1,16 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.18", nodesep="0.40", ranksep="0.42", fontname="DejaVu Sans"];
+node [shape=box, style="rounded,filled", fillcolor="#edf4f8", color="#384d60", penwidth=1.3,fontname="DejaVu Sans",fontsize=14,margin="0.18,0.12"];
+edge [color="#395266", fontname="DejaVu Sans",fontsize=10, arrowsize=0.75];
+a [label="Fonte de objetivo\nBIM / Gerente / pessoa",shape=box];
+b [label="Ativação + carteira\nseleção de missão",shape=box];
+c [label="Núcleo lógico\ncritérios → DAG → decisão",shape=box];
+d [label="EXEGESE + Executor\ntradução e recibo",shape=box];
+e [label="Journal + experiência\ncheckpoint, validação, revisão",shape=box];
+a -> b [label=""];
+b -> c [label=""];
+c -> d [label="tarefa"];
+d -> c [label="recibo"];
+c -> e [label="registrar"];
+e -> c [label="recuperar"];
+}

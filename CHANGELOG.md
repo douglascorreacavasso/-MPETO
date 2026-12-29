@@ -1,5 +1,10 @@
 # Histórico
 
+## D14-design.1 — 28/12/2026 (somente documentação)
+
+- Arquitetura lógica consolidada: fluxo, estados, decisões, memória e integração; quatro diagramas e quatro maquetes estáticas em Word.
+- Revisão da arquitetura-alvo separada do runtime D13; nenhuma alteração no programa, contratos de execução, testes ou VERSION. Regressão D13 repetido: 289/289.
+
 ## 0.1.0-d13.candidate.1 — 28/12/2026
 
 - O painel D13 expõe estado, orçamento, eventos e controles recentes do serviço D12. Uma revisão por geração impede que um pedido antigo controle uma sessão nova. O comando de parada continua cooperativo.

@@ -1,0 +1,20 @@
+flowchart TB
+  a["Missão + checkpoint"]
+  b["Existe despacho pendente?"]
+  c["lookup / reconciliar"]
+  d["Próxima tarefa apta?"]
+  e["Traduzir e persistir despacho"]
+  f["Executor → recibo"]
+  g["Critério verificado?"]
+  h["Registrar sucesso ou falha<br/>reavaliar DAG"]
+  i["Pausar / encerrar<br/>com motivo explícito"]
+  a --> b
+  b -->|sim| c
+  b -->|não| d
+  c --> g
+  d -->|sim| e
+  d -->|não / limite| i
+  e --> f
+  f --> g
+  g -->|sim ou não| h
+  h -->|continuar| b

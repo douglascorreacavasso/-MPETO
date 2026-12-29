@@ -9,6 +9,10 @@
 - [Especificação e arquitetura](documentos/ARQUITETURA.md)
 - [Plano de desenvolvimento e testes](documentos/PLANO-DE-DESENVOLVIMENTO.md)
 - [Integração entre os três programas](documentos/INTEGRACAO-TRIADE.md)
+- [Arquitetura lógica e telas em Word D14](documentos/ARQUITETURA-D14.docx)
+- [Arquitetura lógica D14](documentos/ARQUITETURA-LOGICA-D14.md)
+- [Telas D14](documentos/TELAS-D14.md)
+- [Verificação D14](documentos/VERIFICACAO-D14.md)
 - [Arquitetura e diagramas em Word D13](documentos/ARQUITETURA-D13.docx)
 - [Perfil D13](contratos/PERFIL-D13.md)
 - [Evidências D13](documentos/VERIFICACAO-D13.md)
@@ -126,3 +130,13 @@ O painel D13 expõe estado, orçamento, eventos e controles recentes do serviço
 289 testes unitários e integrados aprovados (76 EXEGESE, 87 Executor, 126 ÍMPETO); 20 novos e 269 regressões. Três verificações D0 adicionais de formato. Laboratório Linux/POSIX, sem CI remota.
 
 **Limites:** Painel CLI/JSON, não GUI ou serviço do SO. Revisão não é autenticação. Confirmação de parada é externa; journal local confiável. Não mata processos, não instala nem recupera D8 automaticamente.
+
+## D14-design.1 — revisão lógica e visual
+
+- [Documento Word consolidado com diagramas e maquetes](documentos/ARQUITETURA-D14.docx)
+- [Arquitetura lógica e decisões](documentos/ARQUITETURA-LOGICA-D14.md)
+- [Telas e cobertura](documentos/TELAS-D14.md)
+- [Perfil documental](contratos/PERFIL-D14-DESIGN.md)
+- [Verificação](documentos/VERIFICACAO-D14.md)
+
+Runtime permanece `0.1.0-d13.candidate.1`. Nenhum recurso novo, UI implementada ou homologação.

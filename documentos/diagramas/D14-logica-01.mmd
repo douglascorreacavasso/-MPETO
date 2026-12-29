@@ -1,0 +1,12 @@
+flowchart TB
+  a["Fonte de objetivo<br/>BIM / Gerente / pessoa"]
+  b["Ativação + carteira<br/>seleção de missão"]
+  c["Núcleo lógico<br/>critérios → DAG → decisão"]
+  d["EXEGESE + Executor<br/>tradução e recibo"]
+  e["Journal + experiência<br/>checkpoint, validação, revisão"]
+  a --> b
+  b --> c
+  c -->|tarefa| d
+  d -->|recibo| c
+  c -->|registrar| e
+  e -->|recuperar| c
