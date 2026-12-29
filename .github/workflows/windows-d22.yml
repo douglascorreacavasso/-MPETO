@@ -1,0 +1,38 @@
+name: Windows D22 - integração e retomada da tríade
+on:
+  push:
+    branches:
+      - candidate/triade-d1-20261228
+    paths:
+      - '.github/workflows/windows-d22.yml'
+      - 'programa/impeto/**'
+      - 'exemplos/triade_d22_lab.py'
+      - 'testes/test_integracao_d22.py'
+permissions:
+  contents: read
+jobs:
+  native-triad:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: IMPETO
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXEGESE
+          ref: 49231e8f723c7f94d8e74f68b6fac600c7d00434
+          path: EXEGESE
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXECUTOR-UNIVERSAL
+          ref: f3e32957fd84d12eece4b5bf226f49f2b0311555
+          path: EXECUTOR-UNIVERSAL
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r IMPETO/testes/requirements.txt
+      - run: python IMPETO/exemplos/triade_d22_lab.py --allow-lab --profile windows
