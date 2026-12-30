@@ -1,5 +1,5 @@
 """D27: servidor CAIN real (somente Ollama simulado), GerenteHost e tríade.
-Nunca abre memória real. Busca dinâmica end-to-end requer perfil POSIX D8.
+Nunca abre memória real. D28 adiciona opt-in de busca nativa Windows.
 """
 import argparse
 import hashlib
@@ -51,14 +51,27 @@ class ModelDouble:
         self.seen.append(ctx["candidates"])
         return {"message":{"content":self.answer}}
 
-def scenario(p,cfg,model,tag,*,pause=False,expected=4,source="proposal_rejected"):
+def scenario(p,cfg,model,tag,*,pause=False,expected=4,source="proposal_rejected",native_windows=False):
     p.mkdir();root=p/"root";root.mkdir()
     fixtures={"a.txt":b"one\n","b.txt":b"one\ntwo\n","c.txt":b"one\ntwo\nthree\n","d.txt":b"four\n"}
     for n,data in fixtures.items():(root/n).write_bytes(data)
     m=mission(tag);key=key_for(m)
-    write_json(p/"e.json",{"mission":m,"db":str(p/"e.db"),"root":str(root)})
+    config={"mission":m,"db":str(p/"e.db"),"root":str(root)}
+    adapter="posix-readonly-d8"
+    if native_windows:
+        require(os.name=="nt","bancada D28 requer Windows nativo")
+        root=root.resolve(strict=True);config["root"]=str(root)
+        sys.path.insert(0,str(PEERS/"EXECUTOR-UNIVERSAL/programa"))
+        try:
+            from executor_universal.windows_native import NativeWindows
+            native=NativeWindows();h,info=native.open_root(str(root),listing=True)
+            try:config["windows_candidate"]={"approved":True,"root_identity":list(info.identity),"profile":"dynamic-d28"}
+            finally:native.close(h)
+        finally:sys.path.pop(0)
+        adapter="windows-readonly-d28-candidate"
+    write_json(p/"e.json",config)
     e=LocalWorker("executor",PEERS/"EXECUTOR-UNIVERSAL/programa",p/"e.json",m)
-    require(set(e.catalog())==set(m["allowed_capabilities"]),"catálogo POSIX dinâmico não disponível")
+    require(set(e.catalog())==set(m["allowed_capabilities"]),"catálogo dinâmico não disponível")
     write_json(p/"x.json",{"mission":m,"db":str(p/"x.db"),"catalog":e.catalog()})
     x=LocalWorker("exegese",PEERS/"EXEGESE/programa",p/"x.json",m)
     trace=[];reached=threading.Event();release=threading.Event()
@@ -68,7 +81,7 @@ def scenario(p,cfg,model,tag,*,pause=False,expected=4,source="proposal_rejected"
             tid=c["task_id"]
             require(tid not in [t[0] for t in trace],"reexecução")
             result=e.execute(c)
-            require(result[0]["adapter_id"]=="posix-readonly-d8" and verified_observation(c,*result),"prova não verificada")
+            require(result[0]["adapter_id"]==adapter and verified_observation(c,*result),"prova não verificada")
             trace.append((tid,c["inputs"].get("path"),result[0]["receipt_id"]))
             if pause and tid=="task-002":
                 reached.set();require(release.wait(20),"pausa excedeu prazo")
@@ -118,10 +131,11 @@ def scenario(p,cfg,model,tag,*,pause=False,expected=4,source="proposal_rejected"
         return {"scenario":tag,"status":r["status"],"found":r["discovery"]["found_path"],
                 "receipts":expected,"translations":expected,"reserved_steps":expected,
                 "model_queries":len(model.seen)-before,"replan_sources":sources,"paths":[t[1] for t in trace],
-                "pause_resume":pause,"files_unchanged":True}
+                "pause_resume":pause,"files_unchanged":True,"adapter":adapter}
     finally:release.set();close()
 
-def run(source,transport_only=False):
+def run(source,transport_only=False,native_windows=False):
+    if native_windows and (transport_only or os.name!="nt"):raise RuntimeError("perfil D28 exige Windows nativo completo")
     with tempfile.TemporaryDirectory(prefix="triade-d27-") as td:
         p=Path(td);target=p/"source";target.mkdir()
         for name,sha in CAIN_BLOBS.items():
@@ -144,19 +158,19 @@ def run(source,transport_only=False):
                     denied(lambda:invalid.replan_for(mission("transport"))(("b.txt","c.txt","d.txt")))
                     result={"transport_only":True,"real_cain_http":True,"ranking_accepted":True,"injection_rejected":True,"instance_mismatch_rejected":True}
                 else:
-                    require(os.name=="posix","busca dinâmica nativa Windows não suportada")
-                    valid=scenario(p/"valid",config,model,"valid",pause=True,expected=3,source="proposal_accepted")
+                    require(os.name=="posix" or native_windows,"perfil de busca nativa não selecionado")
+                    valid=scenario(p/"valid",config,model,"valid",pause=True,expected=3,source="proposal_accepted",native_windows=native_windows)
                     require(valid["model_queries"]==1 and model.seen[0]==[[0,"b.txt"],[1,"c.txt"],[2,"d.txt"]],"CAIN viu prefixo/cauda errados")
                     model.answer='["../../outside",0,1]'
-                    bad=scenario(p/"bad",config,model,"invalid")
+                    bad=scenario(p/"bad",config,model,"invalid",native_windows=native_windows)
                     require(bad["model_queries"]==2,"proposta inválida não exercitada")
-                    wrong=scenario(p/"wrong",{**config,"instance":"0"*32},model,"wrong-instance")
+                    wrong=scenario(p/"wrong",{**config,"instance":"0"*32},model,"wrong-instance",native_windows=native_windows)
                     require(wrong["model_queries"]==0,"instância divergente consultou o modelo")
                     server.LOCK.acquire()
-                    try:busy=scenario(p/"busy",config,model,"busy")
+                    try:busy=scenario(p/"busy",config,model,"busy",native_windows=native_windows)
                     finally:server.LOCK.release()
                     require(busy["model_queries"]==0,"modelo ocupado foi invocado")
-                    off=scenario(p/"off",None,model,"disabled",source=None)
+                    off=scenario(p/"off",None,model,"disabled",source=None,native_windows=native_windows)
                     require(off["model_queries"]==0,"sem opt-in houve consulta")
                     result={"transport_only":False,"real_cain_http":True,"scenarios":[valid,bad,wrong,busy,off]}
                 require(not server.DATA.exists(),"memória CAIN gravada")
@@ -167,6 +181,7 @@ if __name__=="__main__":
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--allow-lab",action="store_true");cli.add_argument("--cain-dir",type=Path,required=True)
     cli.add_argument("--transport-only",action="store_true")
+    cli.add_argument("--native-windows",action="store_true")
     args=cli.parse_args()
     if not args.allow_lab:cli.error("bancada explícita exigida")
-    print(json.dumps(run(args.cain_dir,args.transport_only),ensure_ascii=False,indent=2))
+    print(json.dumps(run(args.cain_dir,args.transport_only,args.native_windows),ensure_ascii=False,indent=2))
