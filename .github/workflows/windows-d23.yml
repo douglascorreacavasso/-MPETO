@@ -1,0 +1,38 @@
+name: Windows D23 - proatividade e supervisão de eventos
+on:
+  push:
+    branches:
+      - candidate/triade-d1-20261228
+    paths:
+      - '.github/workflows/windows-d23.yml'
+      - 'programa/impeto/**'
+      - 'exemplos/triade_d23_lab.py'
+      - 'testes/test_integracao_d23.py'
+permissions:
+  contents: read
+jobs:
+  native-events:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: IMPETO
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXEGESE
+          ref: 3e673aeb1e44ba7d2188605eb0655da645235c5c
+          path: EXEGESE
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXECUTOR-UNIVERSAL
+          ref: 72f6e0a68236e285b4d52f2b8eacba8b4c224cdb
+          path: EXECUTOR-UNIVERSAL
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r IMPETO/testes/requirements.txt
+      - run: python IMPETO/exemplos/triade_d23_lab.py --allow-lab --profile windows

@@ -1,0 +1,60 @@
+{
+  "adapter": "posix-readonly-d8",
+  "authorized_criteria": 17,
+  "cancelled_tasks": 2,
+  "executed": true,
+  "homologated": false,
+  "no_reexecution": true,
+  "platform": "posix",
+  "receipts": 15,
+  "reserved_steps": 15,
+  "scenarios": {
+    "cancel_during_tick": {
+      "cancelled_tasks": 2,
+      "files_unchanged": true,
+      "interpretations": 1,
+      "journal": 3,
+      "no_new_dispatch_after_cancel": true,
+      "preserved_verified_receipts": 1,
+      "receipts": 1,
+      "reserved_steps": 1,
+      "status": "cancelled"
+    },
+    "clock_once": {
+      "clock_once": true,
+      "files_unchanged": true,
+      "interpretations": 3,
+      "journal": 3,
+      "not_before_respected": true,
+      "polls": 28,
+      "receipts": 3,
+      "reserved_steps": 3,
+      "status": "completed"
+    },
+    "revoke_during_tick": {
+      "admitted_before_revoke": 1,
+      "files_unchanged": true,
+      "interpretations": 3,
+      "journal": 3,
+      "new_reservations_after_revoke": 0,
+      "new_rule_completed": true,
+      "receipts": 3,
+      "reserved_steps": 3,
+      "revoked_events": 2,
+      "status": "completed"
+    },
+    "signal_pause_resume": {
+      "duplicate_dedup": true,
+      "files_unchanged": true,
+      "interpretations": 8,
+      "journal": 8,
+      "panel_pause": true,
+      "polls": 8,
+      "queued_terminal_closed": true,
+      "receipts": 8,
+      "reserved_steps": 8,
+      "same_activation": true,
+      "status": "completed"
+    }
+  }
+}

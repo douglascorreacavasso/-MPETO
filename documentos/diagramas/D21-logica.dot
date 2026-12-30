@@ -1,0 +1,21 @@
+digraph D21 {
+ graph [rankdir=TB,bgcolor="white",pad=.10,nodesep=.25,ranksep=.23];
+ node [shape=box,style="rounded,filled",fillcolor="#eef4fa",color="#275477",fontname="DejaVu Sans",fontsize=13,margin=".12,.07"];
+ edge [fontname="DejaVu Sans",fontsize=10,color="#52677b",arrowsize=.65];
+ a [label="Missão autorizada"];
+ b [label="Seleção explícita do worker"];
+ c [label="Execução / lookup"];
+ d [label="Worker disponível?",shape=diamond,fillcolor="#fff2cd"];
+ e [label="Não: manter dispatching\nDependentes pending",fillcolor="#fce8e6"];
+ f [label="Sim: validar recibo"];
+ g [label="Retomada autorizada\nSem trocar plataforma"];
+ h [label="Progresso só com prova",fillcolor="#e0f2e7"];
+ a -> b;
+ b -> c;
+ c -> d;
+ d -> e [label="Não"];
+ d -> f [label="Sim"];
+ e -> g;
+ g -> c;
+ f -> h;
+}

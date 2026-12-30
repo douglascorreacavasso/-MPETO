@@ -1,0 +1,21 @@
+flowchart TB
+  a["Receber retorno do Executor"]
+  b["Recibo correlacionado<br/>e prova válida?"]
+  c["Estado explícito sem efeito?"]
+  d["Critério e prazo<br/>satisfeitos?"]
+  e["succeeded<br/>Guardar prova"]
+  f["failed<br/>Guardar prova negativa"]
+  g["failed / blocked / cancelled<br/>Guardar recibo válido"]
+  h["uncertain<br/>Não inventar prova"]
+  i["Reavaliar DAG e busca<br/>Continuar independentes"]
+  a --> b
+  b -->|sucesso observado| d
+  b -->|demais retornos| c
+  d -->|sim| e
+  d -->|não| f
+  c -->|sim| g
+  c -->|não / incerto| h
+  e --> i
+  f --> i
+  g --> i
+  h --> i

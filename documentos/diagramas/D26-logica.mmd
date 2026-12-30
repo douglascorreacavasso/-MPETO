@@ -1,0 +1,18 @@
+flowchart TD
+  A[Sessão provisionada GerenteHost]
+  B[Ímpeto iniciar revisão completa]
+  C{Confirmação específica válida e única?}
+  N[Sem admissão]
+  D[D25: sinal único regra / carteira]
+  E{Serviço ainda configurado?}
+  R[Observar; sem retomada automática]
+  F[D12 inicia tríade]
+  G[Estado e recibos ÍMPETO]
+  A --> B
+  B --> C
+  C -- Não --> N
+  C -- Sim --> D
+  D --> E
+  E -- Não --> R
+  E -- Sim --> F
+  F --> G

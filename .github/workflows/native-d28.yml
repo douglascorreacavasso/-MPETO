@@ -1,0 +1,47 @@
+name: D28 - tríade e CAIN em Windows nativo
+on:
+  push:
+    branches:
+      - candidate/triade-d1-20261228
+    paths:
+      - '.github/workflows/native-d28.yml'
+      - 'exemplos/triade_d27_lab.py'
+permissions:
+  contents: read
+jobs:
+  cain:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: IMPETO
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXEGESE
+          ref: 85a42119e7726d812fea6f715109df05084db920
+          path: EXEGESE
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXECUTOR-UNIVERSAL
+          ref: 0fbe170d9f2fbb1caa74537f67f2eae8294d8ae4
+          path: EXECUTOR-UNIVERSAL
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/CAIN
+          ref: 98346ff39b085ac3a330559a832c376478271951
+          path: CAIN-source
+          sparse-checkout: |
+            server.py
+            cognitive_store.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r IMPETO/testes/requirements.txt
+      - run: python -c "import subprocess,pathlib; p=pathlib.Path('cain-exact'); p.mkdir(); [(p/n).write_bytes(subprocess.check_output(['git','-C','CAIN-source','show','98346ff39b085ac3a330559a832c376478271951:'+n])) for n in ('server.py','cognitive_store.py')]"
+      - run: python IMPETO/exemplos/triade_d27_lab.py --allow-lab --cain-dir cain-exact --native-windows

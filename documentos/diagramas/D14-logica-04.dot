@@ -1,0 +1,22 @@
+digraph G {
+graph [rankdir=TB, bgcolor="white", pad="0.18", nodesep="0.40", ranksep="0.42", fontname="DejaVu Sans"];
+node [shape=box, style="rounded,filled", fillcolor="#edf4f8", color="#384d60", penwidth=1.3,fontname="DejaVu Sans",fontsize=14,margin="0.18,0.12"];
+edge [color="#395266", fontname="DejaVu Sans",fontsize=10, arrowsize=0.75];
+a [label="pending",shape=box];
+b [label="dispatching",shape=box];
+c [label="succeeded",shape=box];
+d [label="failed / blocked",shape=box];
+e [label="uncertain",shape=box];
+f [label="cancelled / skipped",shape=box];
+g [label="Relatório da missão\ncompleted / paused / closed_incomplete / cancelled",shape=box];
+a -> b [label="apta"];
+b -> c [label="prova"];
+b -> d [label="falha"];
+b -> e [label="incerteza"];
+a -> f [label="stop / match"];
+a -> d [label="dep. falhou"];
+c -> g [label=""];
+d -> g [label=""];
+e -> g [label=""];
+f -> g [label=""];
+}

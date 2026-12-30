@@ -1,0 +1,14 @@
+digraph G {
+graph [bgcolor="white",rankdir=TB,pad="0.14",nodesep="0.24",ranksep="0.36",dpi=190];
+node [shape=box,style="rounded,filled",fillcolor="#EAF2F6",color="#647F8D",fontname="DejaVu Sans",fontsize=13,margin="0.13,0.08"];
+edge [color="#647F8D",fontname="DejaVu Sans",fontsize=10,arrowsize=0.65];
+A [label="Sessão autorizada, ID e teto"];
+B [label="Aberta, com saldo\ne sem cancelamento?",shape=diamond,fillcolor="#FFF1CE"];
+C [label="Encerrar / relatar",fillcolor="#F7DFDF"];
+D [label="Revalidar recibos e estimar duração"];
+E [label="Menor folga ou pesos D8"];
+F [label="Consumir tick e reservar passos\nna mesma transação",fillcolor="#DDF2E5"];
+G [label="Executar quantum / verificar"];
+H [label="Reserva pendente\nrecuperação explícita",fillcolor="#F7DFDF"];
+A -> B; B -> C [label="não"]; B -> D [label="sim"]; D -> E -> F; F -> G [label="normal"]; F -> H [label="interrupção"]; G -> B [label="novo tick"];
+}

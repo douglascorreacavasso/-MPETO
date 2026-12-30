@@ -1,0 +1,18 @@
+flowchart TB
+  a["pending"]
+  b["dispatching"]
+  c["succeeded"]
+  d["failed / blocked"]
+  e["uncertain"]
+  f["cancelled / skipped"]
+  g["Relatório da missão<br/>completed / paused / closed_incomplete / cancelled"]
+  a -->|apta| b
+  b -->|prova| c
+  b -->|falha| d
+  b -->|incerteza| e
+  a -->|stop / match| f
+  a -->|dep. falhou| d
+  c --> g
+  d --> g
+  e --> g
+  f --> g

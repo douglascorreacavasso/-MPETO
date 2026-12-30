@@ -1,0 +1,33 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad="0.15",nodesep="0.32",ranksep="0.40"];
+node [shape=box,style="rounded,filled",fillcolor="#edf4f8",color="#384d60",penwidth=1.2,fontname="DejaVu Sans",fontsize=14,margin="0.14,0.10"];
+edge [color="#395266",fontname="DejaVu Sans",fontsize=11,arrowsize=0.75];
+a [label="Selecionar tarefa apta\n(respeitar quantum)",shape=box];
+b [label="Despacho anterior?",shape=diamond];
+c [label="Traduzir comando",shape=box];
+d [label="Tradução disponível\ne válida?",shape=diamond];
+e [label="Lookup: recibo\nou ausência?",shape=diamond];
+f [label="Anotar pending;\nsem tentativa de execução",shape=box];
+g [label="Anotar dispatching;\nsem nova execução",shape=box];
+h [label="Validar prova D15\ne encerrar tarefa",shape=box];
+i [label="Despachar ou replay\nlimitado e autorizado",shape=box];
+j [label="Avaliar independentes;\npausar se só resta espera",shape=box];
+k [label="Falha conhecida ou\nretorno divergente",shape=box];
+a -> b [label=""];
+b -> c [label="não"];
+b -> e [label="sim, com lookup"];
+b -> i [label="sim, sem lookup"];
+c -> d [label=""];
+d -> i [label="sim"];
+d -> f [label="temporário"];
+d -> k [label="recusa / inválido"];
+e -> h [label="recibo"];
+e -> i [label="None"];
+e -> g [label="indisponível"];
+e -> k [label="recusa / inválido"];
+h -> j [label=""];
+f -> j [label=""];
+g -> j [label=""];
+k -> j [label=""];
+i -> j [label="registrar retorno"];
+}

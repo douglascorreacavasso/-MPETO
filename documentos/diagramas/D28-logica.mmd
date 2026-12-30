@@ -1,0 +1,15 @@
+flowchart TD
+ A[Missão aprovada] --> B[Catálogo D28]
+ B --> C{Capacidades autorizadas?}
+ C -->|Não| D[Não prosseguir]
+ C -->|Sim| E[Listar raiz task-001]
+ E --> F{Prova e nomes elegíveis?}
+ F -->|Sim| G[Expandir onda limitada]
+ F -->|Não| D
+ G --> H[Executar e conferir recibo]
+ H --> I{Alvo comprovado?}
+ I -->|Sim| J[Concluir]
+ I -->|Não| K[Revalidar e CAIN opcional]
+ K --> L{Continuar?}
+ L -->|Sim| G
+ L -->|Não| D

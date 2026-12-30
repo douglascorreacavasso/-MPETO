@@ -1,0 +1,25 @@
+flowchart TB
+  a["Journal durável<br/>+ fase da busca"]
+  b["Reduzir match / esgotamento<br/>sem nova I/O"]
+  c{"Missão terminal?"}
+  d{"Cancelar ou prazo<br/>esgotado?"}
+  e["Fechar pendentes; despacho<br/>sem recibo = uncertain"]
+  f["Reduzir bloqueios transitivos<br/>até ponto fixo"]
+  g{"Quantum e tarefa apta?"}
+  h["Pausar se restar trabalho;<br/>fechar se todos terminais"]
+  i["Escolher: reconciliação,<br/>prioridade, ID; despachar"]
+  j["Relatório final<br/>por estado organizado"]
+  k["Persistir retorno D15"]
+  a --> b
+  b --> c
+  c -->|sim| j
+  c -->|não| d
+  d -->|sim| e
+  e --> j
+  d -->|não| f
+  f --> g
+  g -->|não| h
+  h --> j
+  g -->|sim| i
+  i --> k
+  k --> a

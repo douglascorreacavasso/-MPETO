@@ -1,0 +1,22 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad="0.15",nodesep="0.32",ranksep="0.40"];
+node [shape=box,style="rounded,filled",fillcolor="#edf4f8",color="#384d60",penwidth=1.2,fontname="DejaVu Sans",fontsize=14,margin="0.14,0.10"];
+edge [color="#395266",fontname="DejaVu Sans",fontsize=11,arrowsize=0.75];
+a [label="Carteira autorizada\nselecionar missão não deferida",shape=box];
+b [label="Reservar quantum D8\nsem reembolso",shape=box];
+c [label="Executar loop da missão",shape=box];
+d [label="Pausada por serviço?",shape=diamond];
+e [label="Finalizar reserva deferred\nregistrar motivo",shape=box];
+f [label="Finalizar reserva settled",shape=box];
+g [label="Ainda há outra missão\nviável e saldo?",shape=diamond];
+h [label="Relatório: pausa ou término\nretomada explícita",shape=box];
+a -> b [label=""];
+b -> c [label=""];
+c -> d [label=""];
+d -> e [label="sim"];
+d -> f [label="não"];
+e -> g [label="excluir nesta chamada"];
+f -> g [label=""];
+g -> a [label="sim"];
+g -> h [label="não"];
+}

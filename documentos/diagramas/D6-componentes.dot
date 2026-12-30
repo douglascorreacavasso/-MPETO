@@ -1,0 +1,10 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad="0.13",nodesep="0.28",ranksep="0.32",fontname="DejaVu Sans"];
+node [shape=box,style="rounded,filled",fillcolor="#EAF2F5",color="#476675",fontname="DejaVu Sans",fontsize=12,margin="0.14,0.08"];
+edge [color="#476675",fontname="DejaVu Sans",fontsize=10,arrowsize=.7];
+
+  bim[label="BIM / Gerente\nmissão autorizada",fillcolor="#FFF0D1",style="rounded,dashed,filled"]; cain[label="CAIN_Lab\nHTTP local opt-in",fillcolor="#FFF0D1"]; exp[label="SQLite experiência\nfeedback verificado",shape=cylinder];
+  i[label="ÍMPETO\nDAG, lease, journal",fillcolor="#D9EFE0"]; pool[label="SQLite missão\npool e cursor de ondas",shape=cylinder]; x[label="EXEGESE\ncomando tipado"]; e[label="Executor\npolítica e recibo"];
+  {rank=same;bim;cain;exp} bim->i [style=dashed]; cain->i[label="proposta"]; exp->i[label="ranking"]; i->exp[label="feedback"];
+  i->pool[label="transação"]; i->x[label="tarefa"]; x->e[label="comando"]; e->i[label="recibo",constraint=false];
+}

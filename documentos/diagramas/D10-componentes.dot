@@ -1,0 +1,15 @@
+digraph G {
+graph [bgcolor="white",rankdir=TB,pad="0.14",nodesep="0.24",ranksep="0.36",dpi=190];
+node [shape=box,style="rounded,filled",fillcolor="#EAF2F6",color="#647F8D",fontname="DejaVu Sans",fontsize=13,margin="0.13,0.08"];
+edge [color="#647F8D",fontname="DejaVu Sans",fontsize=10,arrowsize=0.65];
+B [label="BIM / Gerente\nlista autorizada",style="rounded,dashed,filled",fillcolor="#FFF1CE"];
+A [label="Activation D10\nID, cota e retomada",fillcolor="#DDF2E5"];
+S [label="Supervisor / budget\nprioridade e reservas"];
+DB [label="SQLite carteira\nativação, consumo, amostras",shape=cylinder];
+D [label="Duration D10\np75 por escopo/capacidade",fillcolor="#DDF2E5"];
+I [label="ÍMPETO\nDAG, lease, verificador"];
+J [label="SQLite missão\njournal e recibos",shape=cylinder];
+W [label="EXEGESE + Executor\nworkers locais"];
+B -> A -> S; A -> DB [label="sessão"]; S -> DB [label="reserva"]; S -> I [label="quantum"]; I -> W; W -> I; I -> J;
+J -> D [label="revalidar"]; D -> DB [label="amostras"]; D -> S [label="estimativa"]; {rank=same; A; DB} {rank=same; I; D} {rank=same; W; J}
+}

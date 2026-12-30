@@ -1,0 +1,19 @@
+{
+  "transport_only": true,
+  "real_cain_http": true,
+  "ranking_accepted": true,
+  "injection_rejected": true,
+  "instance_mismatch_rejected": true,
+  "platform": "nt",
+  "cain_commit": "98346ff39b085ac3a330559a832c376478271951",
+  "cain_blobs": {
+    "server.py": "fd2eae00e98d2309fa9dd92a0e04d53d86f5dbc3",
+    "cognitive_store.py": "6219d09469928c436b678e4f30697c8d80ccdd74"
+  },
+  "ollama_simulated": true,
+  "cain_memory_unchanged": true,
+  "homologated": false,
+  "run_id": 52641888118,
+  "job_id": 162905458110,
+  "impeto_commit": "a2a6095c1b2bda136a4e82ecc745ef0219469e14"
+}

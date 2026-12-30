@@ -1,0 +1,11 @@
+flowchart TB
+  a["Missão autorizada + critérios"]
+  b{"Critérios, capacidades,<br/>orçamento válidos?"}
+  c{"Contradição necessária<br/>no mesmo caminho?"}
+  d["Recusar registro"]
+  e["DAG acíclico + prioridades<br/>registrar tarefas"]
+  a --> b
+  b -->|não| d
+  b -->|sim| c
+  c -->|sim| d
+  c -->|não| e

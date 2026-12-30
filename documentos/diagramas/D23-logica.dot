@@ -1,0 +1,27 @@
+digraph D23 {
+ graph [rankdir=TB,bgcolor="white",pad=.08,nodesep=.21,ranksep=.19];
+ node [shape=box,style="rounded,filled",fillcolor="#eef4fa",color="#275477",fontname="DejaVu Sans",fontsize=13,margin=".10,.06"];
+ edge [fontname="DejaVu Sans",fontsize=10,color="#52677b",arrowsize=.65];
+ a [label="Regra aprovada + sinal/relógio"];
+ b [label="Evento válido e deduplicado?",shape=diamond,fillcolor="#fff2cd"];
+ c [label="Não: nenhuma reserva",fillcolor="#fce8e6"];
+ d [label="Sim: claim + ativação"];
+ e [label="Regra ainda ativa?",shape=diamond,fillcolor="#fff2cd"];
+ f [label="Não: reconciliar sem nova reserva",fillcolor="#fce8e6"];
+ g [label="Sim: reservar quantum"];
+ h [label="Executar e verificar recibo"];
+ i [label="Terminal / revogada?",shape=diamond,fillcolor="#fff2cd"];
+ j [label="Não: esperar / próximo poll",fillcolor="#fce8e6"];
+ k [label="Sim: fechar sessão se ociosa",fillcolor="#e0f2e7"];
+ a -> b;
+ b -> c [label="Não"];
+ b -> d [label="Sim"];
+ d -> e;
+ e -> f [label="Não"];
+ e -> g [label="Sim"];
+ g -> h;
+ h -> i;
+ i -> j [label="Não"];
+ j -> e [label="Retomar"];
+ i -> k [label="Sim"];
+}

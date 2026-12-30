@@ -1,0 +1,8 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad="0.13",nodesep="0.28",ranksep="0.32",fontname="DejaVu Sans"];
+node [shape=box,style="rounded,filled",fillcolor="#EAF2F5",color="#476675",fontname="DejaVu Sans",fontsize=12,margin="0.14,0.08"];
+edge [color="#476675",fontname="DejaVu Sans",fontsize=10,arrowsize=.7];
+
+  a[label="Ativar lista autorizada"]; b[label="Escolher missão pelo cursor"]; c[label="Executar quantum sob lease"]; q[label="Serviço disponível?",shape=diamond,fillcolor="#FFF0D1"]; d[label="Adiar nesta ativação",fillcolor="#F4E4E4"]; e[label="Verificar objetivo / journal"]; r[label="Onda falhou?\nReordenar só a cauda",fillcolor="#FFF0D1"]; f[label="Persistir cursor e estado"]; q2[label="Restam missões prontas\ne ticks?",shape=diamond,fillcolor="#FFF0D1"]; end[label="Relatório agregado",fillcolor="#D9EFE0"];
+  a->b->q; q->c[label="sim"]; q->d[label="não"]; c->e; e->r[label="quando aplicável"]; e->f; r->f; d->f; f->q2; q2->b[label="sim",constraint=false]; q2->end[label="não"];
+}

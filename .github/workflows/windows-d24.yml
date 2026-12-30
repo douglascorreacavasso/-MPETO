@@ -1,0 +1,38 @@
+name: Windows D24 - integração dos painéis desktop
+on:
+  push:
+    branches:
+      - candidate/triade-d1-20261228
+    paths:
+      - '.github/workflows/windows-d24.yml'
+      - 'exemplos/triade_d24_lab.py'
+      - 'programa/impeto/desktop.py'
+      - 'programa/impeto/desktop_ui.py'
+permissions:
+  contents: read
+jobs:
+  native-ui:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: IMPETO
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXEGESE
+          ref: d856f22925ef8181c1c34f1fe995cf0f5c41fbc6
+          path: EXEGESE
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXECUTOR-UNIVERSAL
+          ref: 48029f07d9440ed2e5b003162fe70581291bb62a
+          path: EXECUTOR-UNIVERSAL
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r IMPETO/testes/requirements.txt
+      - run: python IMPETO/exemplos/triade_d24_lab.py --allow-lab --profile windows --ui

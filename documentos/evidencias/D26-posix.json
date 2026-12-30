@@ -1,0 +1,34 @@
+{
+  "receipts": 3,
+  "interpretations": 3,
+  "journal": 3,
+  "reserved_steps": 3,
+  "status": "completed",
+  "files_unchanged": true,
+  "executed": true,
+  "platform": "posix",
+  "host_blobs": {
+    "bim_gerente.py": "e985a54a3712daeb6c37c1d0071cd1f7d9a98d18",
+    "bim_acoes.py": "cecfa2acc0f62933a3534114fde6ef502822f0fc",
+    "bim_maestro.py": "ebe6a5cd8ef33f99598ca242e2cf64c2c54ee08d"
+  },
+  "native_adapter": "posix-readonly-d8",
+  "real_gerente_confirmation": true,
+  "real_acoes_classifier": true,
+  "voice_not_exercised": true,
+  "explicit_config": true,
+  "generic_echo_ambiguous_expired_cancel_denied": true,
+  "concurrent_confirmation_once": true,
+  "explicit_resume": true,
+  "revoked_observed": true,
+  "legacy_queue_not_invoked": true,
+  "d23_revoke_runs": 5,
+  "d23_revoke_receipts_each": [
+    3,
+    3,
+    3,
+    3,
+    3
+  ],
+  "homologated": false
+}

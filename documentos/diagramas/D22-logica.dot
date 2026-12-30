@@ -1,0 +1,27 @@
+digraph D22 {
+ graph [rankdir=TB,bgcolor="white",pad=.08,nodesep=.20,ranksep=.18];
+ node [shape=box,style="rounded,filled",fillcolor="#eef4fa",color="#275477",fontname="DejaVu Sans",fontsize=13,margin=".10,.05"];
+ edge [fontname="DejaVu Sans",fontsize=10,color="#52677b",arrowsize=.65];
+ a [label="Missão + catálogo; prévia e gate"];
+ b [label="2 tarefas concluídas; pausa"];
+ c [label="Reserva 3; commit do Executor"];
+ d [label="Queda real: exit 73",fillcolor="#fce8e6"];
+ e [label="Parada confirmada + lease expirado?",shape=diamond,fillcolor="#fff2cd"];
+ f [label="Não: manter reserva e despacho",fillcolor="#fce8e6"];
+ g [label="Sim: reconciliar; sem reembolso"];
+ h [label="Lookup disponível?",shape=diamond,fillcolor="#fff2cd"];
+ i [label="Não: manter dispatching",fillcolor="#fce8e6"];
+ j [label="Sim: verificar recibo; avançar 4–8"];
+ k [label="8 provas; fechar carteira",fillcolor="#e0f2e7"];
+ a -> b;
+ b -> c;
+ c -> d;
+ d -> e;
+ e -> f [label="Não"];
+ e -> g [label="Sim"];
+ g -> h;
+ h -> i [label="Não"];
+ i -> h [label="Retomar"];
+ h -> j [label="Sim"];
+ j -> k;
+}

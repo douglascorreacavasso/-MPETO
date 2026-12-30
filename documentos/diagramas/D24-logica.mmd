@@ -1,0 +1,20 @@
+flowchart TD
+a["Serviço configurado<br/>ID e journal"]
+b{"Validar vínculo da regra<br/>ServicePanel.snapshot"}
+c["Relatórios somente leitura<br/>carteira, eventos, tarefas"]
+d["Renderizar estado / revisão"]
+e{"Pausa solicitada e<br/>confirmada?"}
+f["ServicePanel.control<br/>CAS da revisão exibida"]
+g["Ordem registrada<br/>sem matar processo"]
+h["Atualizar para confirmar"]
+i["Falha / divergência<br/>limpar e bloquear"]
+a --> b
+b -->|Válido| c
+b -->|Recusa| i
+c --> d
+d --> e
+e -->|Sim| f
+e -->|Não| h
+f -->|Aceita| g
+f -->|Recusa| i
+g --> h
