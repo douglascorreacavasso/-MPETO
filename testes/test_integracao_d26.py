@@ -101,3 +101,24 @@ class D26(unittest.TestCase):
         with patch.object(h,"_status_once",side_effect=sqlite3.OperationalError("invalid schema")) as status:
             with self.assertRaises(sqlite3.OperationalError):h.status()
             self.assertEqual(status.call_count,1)
+
+    def test_portfolio_waits_for_transient_sqlite_writer_not_lease(self):
+        import threading
+        import time
+        e,s=self.bind()
+        ready=threading.Event()
+        def hold():
+            db=sqlite3.connect(self.p/"port.db",timeout=2)
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                ready.set()
+                time.sleep(0.12)
+                db.commit()
+            finally:db.close()
+        t=threading.Thread(target=hold);t.start()
+        try:
+            self.assertTrue(ready.wait(2))
+            h=GerenteHost(s,self.factory,pedido(),self.m,approved=True)
+            self.assertEqual(h.status()["event"]["status"],"not_admitted")
+            self.assertEqual(e.report("r")["events"],[])
+        finally:t.join(3)

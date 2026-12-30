@@ -13,7 +13,10 @@ class Portfolio:
     """Um banco local separado; single writer por tick. O motor mantém leases individuais."""
     def __init__(self,db_path,impeto):
         self.impeto=impeto
-        self.db=sqlite3.connect(db_path,timeout=0)
+        # Bloqueio transitório do SQLite não equivale a uma reserva durável.
+        # Espera limitada antes de adquirir o lock; BEGIN IMMEDIATE e gates
+        # de proprietário/reserva continuam decidindo a admissão.
+        self.db=sqlite3.connect(db_path,timeout=2)
         if self.db.execute("PRAGMA database_list").fetchone()[2] and self.db.execute("PRAGMA database_list").fetchone()[2]==self.impeto.db.execute("PRAGMA database_list").fetchone()[2]:
             self.db.close();raise ValueError("banco de carteira deve ser separado")
         self.db.execute("""CREATE TABLE IF NOT EXISTS portfolios (
