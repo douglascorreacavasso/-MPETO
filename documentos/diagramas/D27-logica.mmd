@@ -1,0 +1,14 @@
+flowchart TD
+ A[Missão autorizada] --> B[Onda e recibo]
+ B --> C{Alvo localizado?}
+ C -->|Sim| J[Concluir por prova]
+ C -->|Não| D{CAIN opt-in e duas ou mais alternativas?}
+ D -->|Sim| E[CAIN ordena cauda]
+ E --> F{Permutação exata?}
+ F -->|Sim| H[Revalidar gates]
+ F -->|Não| G[Manter ordem]
+ D -->|Não| G
+ G --> H
+ H --> I[Materializar próxima onda]
+ H --> K[Fechar incompleta se esgotada]
+ I --> B
