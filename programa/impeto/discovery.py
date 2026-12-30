@@ -175,7 +175,7 @@ def expand(impeto, key, token, mission, end, proposer=None, replanner=None):
     if cursor>=len(names) or time.time()>=end or db.execute("SELECT cancelled FROM controls WHERE mission=?",(key,)).fetchone()[0]:
         return
     proposed=None
-    if replanner is not None:
+    if replanner is not None and len(names)-cursor>1:
         tail,source=reorder_remaining(names[cursor:],replanner)
         proposed=(names[:cursor]+tail,source)
     with db:

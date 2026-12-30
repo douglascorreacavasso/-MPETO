@@ -1,5 +1,6 @@
 """D12: loop local opt-in, finito e cooperativo sobre regras D11.
-O host fornece a fábrica confiável; nenhuma instalação, rede ou auto-start.
+O host fornece a fábrica confiável; nenhuma instalação, rede externa ou auto-start.
+D27: CAIN local opcional, apenas propostas de cauda.
 """
 import json, sqlite3, threading, time, uuid
 from pathlib import Path
@@ -23,7 +24,7 @@ class LocalEventService:
         row=db.execute("SELECT config,state,owner,polls,stop,reason FROM local_services WHERE id=?",(self.id,)).fetchone()
         if row is None:raise KeyError("serviço não configurado")
         return row
-    def configure(self,broker,rule,*,interval_ms=1000,max_polls=60,approved=False):
+    def configure(self,broker,rule,*,interval_ms=1000,max_polls=60,approved=False,cain=None):
         if approved is not True:raise PermissionError("configuração exige autorização")
         if type(interval_ms) is not int or not 10<=interval_ms<=60000 or type(max_polls) is not int or not 1<=max_polls<=10000:
             raise ValueError("intervalo/cota inválidos")
@@ -35,6 +36,10 @@ class LocalEventService:
         config={"rule":rule,"portfolio":report["portfolio_id"],"rule_sha256":digest(report["policy"]),
                 "portfolio_db":str(Path(port_path).resolve()),"impeto_db":str(Path(impeto_path).resolve()),
                 "interval_ms":interval_ms,"max_polls":max_polls}
+        if cain is not None:
+            from .cain import CainProvider
+            CainProvider.from_config(cain)  # valida, não abre conexão
+            config["cain"]=json.loads(canonical(cain))
         raw=canonical(config)
         with closing(self._db()) as db,db:
             db.execute("BEGIN IMMEDIATE")
@@ -81,6 +86,12 @@ class LocalEventService:
                 str(Path(broker.port.impeto.db.execute("PRAGMA database_list").fetchone()[2]).resolve())!=cfg["impeto_db"] or
                 r["portfolio_id"]!=cfg["portfolio"] or digest(r["policy"])!=cfg["rule_sha256"]):
                 raise PermissionError("fábrica fora da configuração")
+            # Configuração persistida, incluída na revisão D26. O provedor
+            # não participa de admissões; só recebe a cauda elegível.
+            replan_for=None
+            if "cain" in cfg:
+                from .cain import CainProvider
+                replan_for=CainProvider.from_config(cfg["cain"]).replan_for
             while True:
                 # Observar mudanças externas entre polls: não usar snapshot antigo
                 # para decidir se um novo poll pode ser reservado.
@@ -102,7 +113,7 @@ class LocalEventService:
                     if polls>=cfg["max_polls"]:state,reason="finished","poll_limit";break
                     # Reserva do poll antes de chamar broker; nunca reembolsada.
                     db.execute("UPDATE local_services SET polls=polls+1 WHERE id=? AND owner=?",(self.id,owner))
-                r=broker.poll(cfg["rule"],services)
+                r=broker.poll(cfg["rule"],services,replan_for=replan_for)
                 self._wake.wait(cfg["interval_ms"]/1000)
                 self._wake.clear()
         except LeaseBusy:state,reason="faulted","recovery_required"
