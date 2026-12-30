@@ -3,6 +3,8 @@ Não interpreta texto como autorização, não abre filas, não cria missões ou
 """
 import json
 import re
+import sqlite3
+import time
 from pathlib import Path
 from .events import identifier
 from .protocolo import canonical,digest,validate
@@ -131,13 +133,26 @@ class GerenteHost:
         if p!=self._proof:raise PermissionError("vínculo do host mudou")
         return json.loads(canonical(p))
 
-    def status(self):
+    def _status_once(self):
         with self._context() as (h,s):
             if s["config"]!=self._proof["service_config"]:
                 raise PermissionError("configuração mudou")
             event=h.observe(self._pedido,self._mission,self._proof["handoff_revision"])
             # Estados de serviço e missão são observações locais, não transação distribuída.
             return {"event":event,"service":s}
+
+    def status(self):
+        """Consulta somente leitura; uma reserva concorrente pode bloquear SQLite.
+        Repetir somente a observação, nunca a confirmação/sinalização.
+        """
+        until=time.monotonic()+2
+        while True:
+            try:return self._status_once()
+            except sqlite3.OperationalError as exc:
+                code=getattr(exc,"sqlite_errorcode",0)
+                busy=(code & 0xff) in (sqlite3.SQLITE_BUSY,sqlite3.SQLITE_LOCKED)
+                if not busy or time.monotonic()>=until:raise
+                time.sleep(0.02)
 
     def confirm(self,revision,*,approved=False):
         if approved is not True:raise PermissionError("confirmação explícita exigida")

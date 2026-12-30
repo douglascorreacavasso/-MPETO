@@ -1,5 +1,6 @@
 """Sessão de host D26: prova, sinal e serviço finito sem autoridade por texto."""
 import unittest
+import sqlite3
 from unittest.mock import patch
 from impeto.gerente import GerenteHost,SOURCE,EVENT_TYPE
 from impeto.events import EventSupervisor
@@ -87,3 +88,16 @@ class D26(unittest.TestCase):
         self.assertEqual(h.status()["event"]["status"],"not_admitted")
         with self.assertRaises(PermissionError):h.confirm(r["revision"],approved=True)
         self.assertEqual(e.report("r")["events"],[])
+
+    def test_status_retries_contention_without_resubmitting(self):
+        e,s=self.bind();h=GerenteHost(s,self.factory,pedido(),self.m,approved=True)
+        busy=sqlite3.OperationalError("database is locked")
+        busy.sqlite_errorcode=sqlite3.SQLITE_BUSY
+        expected=h.status()
+        with patch.object(h,"_status_once",side_effect=[busy,busy,expected]) as status:
+            self.assertEqual(h.status(),expected)
+            self.assertEqual(status.call_count,3)
+        self.assertEqual(e.report("r")["events"],[])
+        with patch.object(h,"_status_once",side_effect=sqlite3.OperationalError("invalid schema")) as status:
+            with self.assertRaises(sqlite3.OperationalError):h.status()
+            self.assertEqual(status.call_count,1)

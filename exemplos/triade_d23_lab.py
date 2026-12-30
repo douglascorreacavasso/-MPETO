@@ -238,6 +238,18 @@ def run_lab(profile,*,approved=False):
                           ("revoke_during_tick",3,revoke_during_tick),("cancel_during_tick",3,cancel_during_tick)):
             f=Fixture(p/name,profile,name.replace("_","-"),n)
             try:scenarios[name]=fn(f)
+            except Exception:
+                # Somente fixtures: diagnóstico da primeira falha, sem retry e
+                # sem mudar a decisão do motor ou o teste de estados.
+                import sys
+                report=f.i.report(f.key)
+                print(json.dumps({"scenario":name,"status":report["status"],
+                     "task_states":[{"id":t["id"],"state":t["state"],"reason":t["reason"],
+                                     "attempts":t["attempts"]} for t in report["tasks"]],
+                     "trace":f.trace,"portfolio":f.port.report("p")["status"],
+                     "service":LocalEventService(f.p/"service.db","s").report() if (f.p/"service.db").exists() else None},
+                     ensure_ascii=True,sort_keys=True),file=sys.stderr,flush=True)
+                raise
             finally:f.close()
     return {"executed":True,"platform":os.name,"adapter":adapter,"scenarios":scenarios,
             "receipts":sum(s["receipts"] for s in scenarios.values()),"authorized_criteria":17,
