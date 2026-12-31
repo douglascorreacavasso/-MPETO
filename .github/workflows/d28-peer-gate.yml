@@ -1,0 +1,53 @@
+name: D28 — gate cruzado de versões exatas
+on:
+  pull_request:
+    paths:
+      - 'programa/impeto/**'
+      - 'contratos/**'
+      - 'testes/**'
+      - '.github/workflows/d28-peer-gate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cross-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: IMPETO
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXEGESE
+          ref: db22548cb1d124191d5e4c174feed0df36417a8b
+          path: EXEGESE
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXECUTOR-UNIVERSAL
+          ref: 34aa0c3ab208afc69506f96478467e46c6148393
+          path: EXECUTOR-UNIVERSAL
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r IMPETO/testes/requirements.txt
+      - name: Verify peer commits, manifest, schema and logic bytes
+        run: |
+          set -euo pipefail
+          test "$(git -C EXEGESE rev-parse HEAD)" = db22548cb1d124191d5e4c174feed0df36417a8b
+          test "$(git -C EXECUTOR-UNIVERSAL rev-parse HEAD)" = 34aa0c3ab208afc69506f96478467e46c6148393
+          python -B IMPETO/testes/test_d28_peer_manifest.py
+          for repo in IMPETO EXEGESE EXECUTOR-UNIVERSAL; do
+            python -B "$repo/testes/test_contratos.py"
+          done
+      - name: Regressão dos três candidatos em fixtures e workers locais
+        env:
+          PYTHONPATH: ${{ github.workspace }}/IMPETO/programa:${{ github.workspace }}/EXEGESE/programa:${{ github.workspace }}/EXECUTOR-UNIVERSAL/programa
+        run: |
+          set -euo pipefail
+          python -B -m unittest discover -s EXEGESE/testes -p 'test_interpretador*.py' -v
+          python -B -m unittest discover -s EXECUTOR-UNIVERSAL/testes -p 'test_executor*.py' -v
+          python -B -m unittest discover -s IMPETO/testes -p 'test_integracao*.py' -v
